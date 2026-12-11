@@ -1,104 +1,59 @@
-import { useState } from 'preact/hooks'
-import heroImg from './assets/hero.png'
-import preactLogo from './assets/preact.svg'
-import viteLogo from './assets/vite.svg'
-import './app.css'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { Toaster } from '@/components/ui/sonner'
+import { PhoneFrame } from '@/components/app/kit'
+import { StoreProvider, useStore } from '@/store'
+import { Accueil, Bienvenue, TrajetChoisi } from '@/screens/accueil'
+import { ItineraireResultats, ItineraireSaisie } from '@/screens/itineraire'
+import { Arret, Horaires } from '@/screens/horaires'
+import { InfoDetail, Infos } from '@/screens/infos'
+import { SignalerLigne, SignalerType } from '@/screens/signaler'
+import { Activites, MaSortie, ModifierRoue, RechercheActivite, Roue } from '@/screens/activites'
+import { Classement, Compte, Historique } from '@/screens/compte'
+
+/** Au premier lancement, on montre l'écran de bienvenue (retour utilisateur V2). */
+function RequireOnboarding({ children }: { children: ReactNode }) {
+  const { onboarded } = useStore()
+  return onboarded ? children : <Navigate to="/bienvenue" replace />
+}
 
 export function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div class="hero">
-          <img src={heroImg} class="base" width="170" height="179" alt="" />
-          <img src={preactLogo} class="framework" alt="Preact logo" />
-          <img src={viteLogo} class="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/app.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          class="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div class="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg class="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img class="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://preactjs.com/" target="_blank">
-                <img class="button-icon" src={preactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg class="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg class="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg class="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg class="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg class="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div class="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <StoreProvider>
+      <BrowserRouter>
+        <PhoneFrame>
+          <Routes>
+            <Route path="/bienvenue" element={<Bienvenue />} />
+            <Route
+              path="/"
+              element={
+                <RequireOnboarding>
+                  <Accueil />
+                </RequireOnboarding>
+              }
+            />
+            <Route path="/trajet" element={<TrajetChoisi />} />
+            <Route path="/itineraire" element={<ItineraireSaisie />} />
+            <Route path="/itineraire/resultats" element={<ItineraireResultats />} />
+            <Route path="/horaires" element={<Horaires />} />
+            <Route path="/horaires/arret/:id" element={<Arret />} />
+            <Route path="/infos" element={<Infos />} />
+            <Route path="/infos/:id" element={<InfoDetail />} />
+            <Route path="/signaler" element={<SignalerType />} />
+            <Route path="/signaler/ligne" element={<SignalerLigne />} />
+            <Route path="/activites" element={<Activites />} />
+            <Route path="/activites/recherche" element={<RechercheActivite />} />
+            <Route path="/activites/roue" element={<Roue />} />
+            <Route path="/activites/roue/modifier" element={<ModifierRoue />} />
+            <Route path="/activites/sortie" element={<MaSortie />} />
+            <Route path="/compte" element={<Compte />} />
+            <Route path="/compte/classement" element={<Classement />} />
+            <Route path="/compte/historique" element={<Historique />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          <Toaster position="top-center" richColors />
+        </PhoneFrame>
+      </BrowserRouter>
+    </StoreProvider>
   )
 }
