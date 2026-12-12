@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { ArrowUpDown, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, Footprints, Leaf, Route } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { ArrowUpDown, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, Footprints, Leaf, LocateFixed, Route } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -12,67 +12,156 @@ import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
 import { useQuery } from '@/api/use-query'
+import { cn } from '@/lib/utils'
 
-function OriginDestination({ to, onTo, onSwap, editable }: { to: string; onTo?: (v: string) => void; onSwap: () => void; editable?: boolean }) {
+/** Libellé affiché pour la position actuelle ; dans l'URL, elle correspond à un paramètre absent. */
+const MY_POSITION = 'Ma position'
+type Field = 'from' | 'to'
+
+const isPosition = (v: string) => v.trim() === MY_POSITION
+/** URL des résultats : un point égal à la position actuelle n'est pas transmis. */
+function routeQuery(from: string, to: string, extra?: Record<string, string>) {
+  const q = new URLSearchParams()
+  if (from.trim() && !isPosition(from)) q.set('from', from.trim())
+  if (to.trim() && !isPosition(to)) q.set('to', to.trim())
+  Object.entries(extra ?? {}).forEach(([k, v]) => q.set(k, v))
+  return q.toString()
+}
+
+const FIELDS: { field: Field; label: string; placeholder: string; dot: string }[] = [
+  { field: 'from', label: 'Départ', placeholder: 'Point de départ', dot: 'bg-primary' },
+  { field: 'to', label: 'Arrivée', placeholder: 'Gare, station, adresse', dot: 'bg-destructive' },
+]
+
+type OriginDestinationProps = {
+  from: string
+  to: string
+  onSwap: () => void
+} & (
+  | { editable: true; active: Field; onChange: (field: Field, value: string) => void; onFocus: (field: Field) => void; inputRef: (field: Field, el: HTMLInputElement | null) => void }
+  | { editable?: false; onEdit: (field: Field) => void }
+)
+
+function OriginDestination(props: OriginDestinationProps) {
+  const values = { from: props.from, to: props.to }
   return (
     <div className="flex items-center gap-2 rounded-2xl border bg-card px-4 py-1">
-      <div className="flex-1 divide-y">
-        <div className="flex items-center gap-3 py-2.5">
-          <span className="size-2.5 rounded-full bg-primary" />
-          <span>
-            <span className="block text-[11px] font-medium text-muted-foreground">Départ</span>
-            <span className="block text-[15px] font-semibold">Ma position</span>
-          </span>
-        </div>
-        <label className="flex items-center gap-3 py-2.5">
-          <span className="size-2.5 rounded-full bg-destructive" />
-          <span className="flex-1">
-            <span className="block text-[11px] font-medium text-muted-foreground">Arrivée</span>
-            {editable ? (
-              <input
-                autoFocus
-                value={to}
-                onChange={(e) => onTo?.(e.target.value)}
-                placeholder="Gare, station, adresse"
-                className="w-full bg-transparent text-[15px] font-semibold outline-none placeholder:font-normal placeholder:text-muted-foreground"
-              />
-            ) : (
-              <span className="block text-[15px] font-semibold">{to}</span>
-            )}
-          </span>
-        </label>
+      <div className="min-w-0 flex-1 divide-y">
+        {FIELDS.map(({ field, label, placeholder, dot }) => {
+          const value = values[field]
+          const position = isPosition(value)
+          const valueClass = cn('block w-full truncate bg-transparent text-left text-[15px] font-semibold outline-none placeholder:font-normal placeholder:text-muted-foreground', position && 'text-primary')
+          return (
+            <label key={field} className="flex items-center gap-3 py-2.5">
+              {position ? <LocateFixed className="-mx-[3px] size-4 shrink-0 text-primary" /> : <span className={cn('size-2.5 shrink-0 rounded-full', dot)} />}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-muted-foreground">{label}</span>
+                {props.editable ? (
+                  <input
+                    ref={(el) => props.inputRef(field, el)}
+                    autoFocus={props.active === field}
+                    value={value}
+                    onChange={(e) => props.onChange(field, e.target.value)}
+                    // « Ma position » est sélectionné d'un coup pour être remplacé à la frappe
+                    onFocus={(e) => {
+                      props.onFocus(field)
+                      if (isPosition(e.target.value)) e.target.select()
+                    }}
+                    placeholder={placeholder}
+                    aria-label={label}
+                    enterKeyHint={field === 'from' ? 'next' : 'search'}
+                    className={valueClass}
+                  />
+                ) : (
+                  <button type="button" onClick={() => props.onEdit(field)} aria-label={`Modifier ${label.toLowerCase()} : ${value}`} className={valueClass}>
+                    {value}
+                  </button>
+                )}
+              </span>
+            </label>
+          )
+        })}
       </div>
-      <RoundButton tone="soft" aria-label="Inverser départ et arrivée" onClick={onSwap}>
+      <RoundButton tone="soft" aria-label="Inverser départ et arrivée" onClick={props.onSwap}>
         <ArrowUpDown className="size-5" />
       </RoundButton>
     </div>
   )
 }
 
-/* B1 · Saisie de l'itinéraire */
+/* B1 · Saisie de l'itinéraire : départ et arrivée modifiables */
 export function ItineraireSaisie() {
   const navigate = useNavigate()
-  const [to, setTo] = useState('')
+  const [params] = useSearchParams()
+  const [values, setValues] = useState<Record<Field, string>>({
+    from: params.get('from') ?? MY_POSITION,
+    to: params.get('to') ?? (params.has('from') ? MY_POSITION : ''),
+  })
+  const [active, setActive] = useState<Field>(params.get('edit') === 'from' ? 'from' : 'to')
+  const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
   const history = useQuery('places/history', api.searchHistory)
-  const go = (dest: string) => navigate(`/itineraire/resultats?to=${encodeURIComponent(dest)}`)
+
+  const other: Field = active === 'from' ? 'to' : 'from'
+  const typed = isPosition(values[active]) ? '' : values[active].trim().toLowerCase()
   const all = history.data ?? []
-  const matches = all.filter((h) => h.title.toLowerCase().includes(to.toLowerCase()))
+  const matches = all.filter((h) => h.title.toLowerCase().includes(typed))
+  // « Ma position » est proposé tant que l'autre point n'est pas déjà la position
+  const offerPosition = !isPosition(values[other]) && (!typed || MY_POSITION.toLowerCase().includes(typed))
+
+  /** Valide le point saisi : lance la recherche si les deux sont remplis, sinon passe à l'autre champ. */
+  const commit = (next: Record<Field, string>) => {
+    setValues(next)
+    const from = next.from.trim()
+    const to = next.to.trim()
+    if (from && to && from.toLowerCase() !== to.toLowerCase()) {
+      navigate(`/itineraire/resultats?${routeQuery(from, to)}`)
+      return
+    }
+    const empty: Field = !from ? 'from' : 'to'
+    setActive(empty)
+    inputs.current[empty]?.focus()
+  }
+
   return (
     <Screen>
       <TopBar title="Itinéraires" />
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (to.trim()) go(to.trim())
+          commit(values)
         }}
       >
-        <OriginDestination to={to} onTo={setTo} editable onSwap={() => {}} />
+        <OriginDestination
+          editable
+          from={values.from}
+          to={values.to}
+          active={active}
+          onChange={(field, value) => setValues((v) => ({ ...v, [field]: value }))}
+          onFocus={setActive}
+          inputRef={(field, el) => {
+            inputs.current[field] = el
+          }}
+          onSwap={() => setValues((v) => ({ from: v.to, to: v.from }))}
+        />
+        {/* bouton invisible : « Entrée » valide le formulaire depuis n'importe quel champ */}
+        <button type="submit" hidden />
       </form>
-      <h2 className="text-[17px] font-semibold">{to ? 'Suggestions' : 'Historique'}</h2>
+      <h2 className="text-[17px] font-semibold">
+        {typed ? 'Suggestions' : 'Historique'} · {active === 'from' ? 'départ' : 'arrivée'}
+      </h2>
       <QueryState queries={[history]} />
       <ListCard>
+        {offerPosition && (
+          <Row
+            onClick={() => commit({ ...values, [active]: MY_POSITION })}
+            leading={<LocateFixed className="size-5 text-primary" />}
+            title={<span className="font-semibold text-primary">{MY_POSITION}</span>}
+            sub="Position actuelle"
+            chevron
+          />
+        )}
         {(matches.length ? matches : all).map((h) => (
-          <Row key={h.title} onClick={() => go(h.title)} leading={<Clock className="size-5 text-muted-foreground" />} title={h.title} sub={h.sub} chevron />
+          <Row key={h.title} onClick={() => commit({ ...values, [active]: h.title })} leading={<Clock className="size-5 text-muted-foreground" />} title={h.title} sub={h.sub} chevron />
         ))}
       </ListCard>
       <Callout icon={Route}>Dès que départ et arrivée sont remplis, les trajets s’affichent automatiquement.</Callout>
@@ -91,17 +180,18 @@ const minBy = <T,>(list: T[], key: (x: T) => number) => list.reduce<T | undefine
 export function ItineraireResultats() {
   const navigate = useNavigate()
   const { addHistory } = useStore()
-  const [params] = useSearchParams()
-  const history = useQuery('places/history', api.searchHistory)
-  const to = params.get('to') || history.data?.[0]?.title || ''
-  const results = useQuery(`itineraries?to=${to}`, () => api.itineraries(to))
+  const [params, setParams] = useSearchParams()
+  const fromParam = params.get('from')
+  const toParam = params.get('to')
+  const from = fromParam ?? MY_POSITION
+  const to = toParam ?? MY_POSITION
+  const results = useQuery(`itineraries?${routeQuery(from, to)}`, () => api.itineraries(fromParam, toParam))
   const walk = results.data?.walk
   const transit = results.data?.transit ?? []
   const fastest = minBy(transit, (it) => it.duration)
   const greenest = minBy(transit, (it) => it.co2Grams)
   // CO₂ évité en marchant plutôt qu'en prenant le trajet le plus rapide
   const walkSaving = walk && fastest ? fastest.co2Grams - walk.co2Grams : 0
-  const [swapped, setSwapped] = useState(false)
   const [when, setWhen] = useState<{ kind: 'depart' | 'arrivee'; day: number; h: number; m: number } | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draft, setDraft] = useState({ kind: 'arrivee' as 'depart' | 'arrivee', day: 0, h: 10, m: 10 })
@@ -114,14 +204,22 @@ export function ItineraireResultats() {
   const label = when ? `${when.kind === 'depart' ? 'Départ' : 'Arrivée'} ${DAYS[when.day].toLowerCase()} à ${pad(when.h)}:${pad(when.m)}` : 'Maintenant'
 
   const choose = (duration: number, segments: string[]) => {
-    addHistory({ kind: 'trajet', title: `Ma position → ${to}`, sub: `Trajet · ${segments.join(' › ')} · ${duration} min` })
+    addHistory({ kind: 'trajet', title: `${from} → ${to}`, sub: `Trajet · ${segments.join(' › ')} · ${duration} min` })
     navigate('/trajet')
   }
+
+  // il faut au moins un point qui ne soit pas la position actuelle : sinon, retour à la saisie
+  if (!fromParam && !toParam) return <Navigate to="/itineraire" replace />
 
   return (
     <Screen>
       <TopBar title="Itinéraires" />
-      <OriginDestination to={swapped ? 'Ma position' : to} onSwap={() => setSwapped((s) => !s)} />
+      <OriginDestination
+        from={from}
+        to={to}
+        onSwap={() => setParams(routeQuery(to, from), { replace: true })}
+        onEdit={(field) => navigate(`/itineraire?${routeQuery(from, to, { edit: field })}`)}
+      />
       <div className="flex items-center gap-2 rounded-2xl border bg-card py-2 pr-2 pl-3">
         <button type="button" onClick={() => setPickerOpen(true)} className="flex flex-1 items-center gap-2.5 text-left">
           <Clock className="size-5 text-muted-foreground" />
