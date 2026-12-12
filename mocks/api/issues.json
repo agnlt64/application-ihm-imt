@@ -1,0 +1,48 @@
+[
+  {
+    "title": "Problèmes sur mes favoris",
+    "defaultOpen": true,
+    "issues": [
+      {
+        "id": "c6-deviation",
+        "line": "C6",
+        "title": "Chantrerie – Hermeland",
+        "summary": "Ligne déviée · travaux",
+        "type": "Ligne bloquée",
+        "cause": "Travaux Nantes Centre",
+        "info": "Passage par la rue de Strasbourg puis le cours des 50 Otages. Temps de trajet allongé d’environ 5 min.",
+        "impactedStop": "Beaujoire",
+        "until": "20 déc.",
+        "reports": 12
+      },
+      {
+        "id": "c4-retard",
+        "line": "C4",
+        "title": "Gare Sud – Ranzay",
+        "summary": "Retards signalés par 4 usagers",
+        "type": "Retard",
+        "cause": "Forte affluence",
+        "info": "Retards de 5 à 10 min aux heures de pointe.",
+        "reports": 4
+      }
+    ]
+  },
+  { "title": "Problèmes Bus", "defaultOpen": false, "issues": [], "total": 10 },
+  {
+    "title": "Problèmes Tramway",
+    "defaultOpen": true,
+    "issues": [
+      {
+        "id": "t1-ralenti",
+        "line": "T1",
+        "title": "Tramway 1",
+        "summary": "Ralentissements Commerce",
+        "type": "Obstacle",
+        "cause": "Véhicule en panne sur la voie",
+        "info": "Circulation ralentie entre Commerce et Hôtel Dieu.",
+        "reports": 7
+      }
+    ]
+  },
+  { "title": "Problèmes arrêts vélo", "defaultOpen": false, "issues": [], "total": 25 }
+]

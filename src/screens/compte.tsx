@@ -6,14 +6,84 @@ import { NumberTicker } from '@/components/ui/number-ticker'
 import { SparklesText } from '@/components/ui/sparkles-text'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { ChipButton, ListCard, Screen, TopBar } from '@/components/app/kit'
-import { LEADERBOARD } from '@/data'
+import { QueryState } from '@/components/app/query-state'
 import { useStore, type HistoryKind } from '@/store'
+import { api } from '@/api/client'
+import { useQuery } from '@/api/use-query'
+import type { UserStats } from '@/api/types'
 import { cn } from '@/lib/utils'
+
+// Les dates de l'API sont des jours (AAAA-MM-JJ, donc en UTC) : on les affiche en UTC.
+const dayMonth = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+const shortDate = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'UTC' })
+
+/** Courbe du CO₂ économisé, calculée à partir des points renvoyés par l'API. */
+function Co2Chart({ evolution }: { evolution: UserStats['evolution'] }) {
+  const W = 318
+  const H = 140
+  const top = 14
+  const bottom = 128
+  const pts = evolution.points.map((p) => ({ t: new Date(p.date).getTime(), kg: p.kg }))
+  if (pts.length < 2) return null
+  const t0 = pts[0].t
+  const t1 = pts[pts.length - 1].t
+  const kgMax = Math.max(...pts.map((p) => p.kg))
+  const x = (t: number) => ((t - t0) / (t1 - t0 || 1)) * W
+  const y = (kg: number) => bottom - (kg / (kgMax || 1)) * (bottom - top)
+  const xy = pts.map((p) => [x(p.t), y(p.kg)] as const)
+  // Catmull-Rom → Bézier pour une courbe lisse passant par chaque point
+  let line = `M${xy[0][0]} ${xy[0][1]}`
+  for (let i = 0; i < xy.length - 1; i++) {
+    const [p0, p1, p2, p3] = [xy[i - 1] ?? xy[i], xy[i], xy[i + 1], xy[i + 2] ?? xy[i + 1]]
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    line += ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${p2[0]} ${p2[1]}`
+  }
+  // graduations : le 1er de chaque mois couvert
+  const ticks: Date[] = []
+  const first = new Date(t0)
+  for (let d = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)); d.getTime() <= t1; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    if (d.getTime() >= t0) ticks.push(d)
+  }
+  const milestone = evolution.milestone && { ...evolution.milestone, date: new Date(evolution.milestone.date) }
+  const m = milestone && pts.find((p) => p.t === milestone.date.getTime())
+  const label = `Évolution du CO₂ économisé du ${dayMonth(new Date(t0))} au ${dayMonth(new Date(t1))}${milestone ? `, rang ${milestone.label} atteint le ${dayMonth(milestone.date)}` : ''}`
+
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label}>
+        <g stroke="#E3E6EB">
+          <path d={`M0 20H${W}M0 70H${W}M0 120H${W}`} />
+        </g>
+        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="#2448C9" opacity=".08" />
+        <path d={line} stroke="#2448C9" strokeWidth="3" fill="none" strokeLinecap="round" />
+        {m && (
+          <>
+            <path d={`M${x(m.t)} ${y(m.kg)} V${H} M0 ${y(m.kg)} H${x(m.t)}`} stroke="#5B6475" strokeWidth="1.5" strokeDasharray="4 4" />
+            <circle cx={x(m.t)} cy={y(m.kg)} r="6" fill="#fff" stroke="#2448C9" strokeWidth="3" />
+          </>
+        )}
+      </svg>
+      {milestone && (
+        <span className="w-fit rounded-lg border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+          {milestone.label} atteint · {shortDate(milestone.date)}
+        </span>
+      )}
+      <div className="flex justify-between text-[11px] text-muted-foreground">
+        {ticks.map((d) => (
+          <span key={d.getTime()}>{dayMonth(d)}</span>
+        ))}
+      </div>
+    </>
+  )
+}
 
 /* G1 · Mon rang */
 export function Compte() {
   const navigate = useNavigate()
   const { pseudo, reset } = useStore()
+  const stats = useQuery('me/stats', api.stats)
+  const st = stats.data
   return (
     <Screen>
       <div className="flex items-center gap-3">
@@ -26,59 +96,54 @@ export function Compte() {
         </div>
       </div>
 
-      <BlurFade>
-        <section className="flex flex-col gap-2.5 rounded-[20px] bg-gradient-to-br from-[#2448C9] to-[#5C80F2] p-5 text-white">
-          <div className="flex items-center gap-3">
-            <span className="grid size-12 place-items-center rounded-full bg-white/20">
-              <Medal className="size-6" />
-            </span>
-            <div>
-              <p className="text-[13px] text-white/85">Mon rang</p>
-              <SparklesText className="text-[28px] font-bold text-white" sparklesCount={6} colors={{ first: '#F5C518', second: '#FFFFFF' }}>
-                Platine II
-              </SparklesText>
-            </div>
-          </div>
-          <Progress value={65} className="h-2 bg-white/25 [&>*]:bg-white" aria-label="Progression vers Platine I" />
-          <p className="text-[13px] text-white/90">Encore 40 kg de CO₂ économisés pour passer Platine I</p>
-        </section>
-      </BlurFade>
+      <QueryState queries={[stats]} />
+      {st && (
+        <>
+          <BlurFade>
+            <section className="flex flex-col gap-2.5 rounded-[20px] bg-gradient-to-br from-[#2448C9] to-[#5C80F2] p-5 text-white">
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 place-items-center rounded-full bg-white/20">
+                  <Medal className="size-6" />
+                </span>
+                <div>
+                  <p className="text-[13px] text-white/85">Mon rang</p>
+                  <SparklesText className="text-[28px] font-bold text-white" sparklesCount={6} colors={{ first: '#F5C518', second: '#FFFFFF' }}>
+                    {st.level.name}
+                  </SparklesText>
+                </div>
+              </div>
+              <Progress value={st.level.progress} className="h-2 bg-white/25 [&>*]:bg-white" aria-label={`Progression vers ${st.level.next}`} />
+              <p className="text-[13px] text-white/90">
+                Encore {st.level.remainingKg} kg de CO₂ économisés pour passer {st.level.next}
+              </p>
+            </section>
+          </BlurFade>
 
-      <BlurFade delay={0.08}>
-        <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
-          <div className="flex items-center gap-2">
-            <Leaf className="size-5 text-success" />
-            <h2 className="flex-1 text-[15px] font-semibold">CO₂ économisé</h2>
-            <button type="button" onClick={() => navigate('/compte/classement')} className="flex items-center gap-0.5 text-[13px] font-semibold text-primary">
-              Classement <ChevronRight className="size-4" />
-            </button>
-          </div>
-          <div className="flex items-end gap-4">
-            <span className="text-[28px] leading-none font-bold">
-              <NumberTicker value={200} /> kg
-            </span>
-            <span className="text-[13px] font-semibold">
-              <span className="block text-muted-foreground">Nantes #357</span>
-              <span className="block text-success">Top 3 %</span>
-            </span>
-          </div>
-          <svg viewBox="0 0 318 140" className="w-full" role="img" aria-label="Évolution du CO₂ économisé de janvier à avril, rang Argent II atteint le 27/02">
-            <g stroke="#E3E6EB">
-              <path d="M0 20H318M0 70H318M0 120H318" />
-            </g>
-            <path d="M0 128 C 40 118, 70 104, 100 92 S 160 70, 196 60 S 270 30, 318 14 L318 140 L0 140 Z" fill="#2448C9" opacity=".08" />
-            <path d="M0 128 C 40 118, 70 104, 100 92 S 160 70, 196 60 S 270 30, 318 14" stroke="#2448C9" strokeWidth="3" fill="none" strokeLinecap="round" />
-            <path d="M196 60 V140 M0 60 H196" stroke="#5B6475" strokeWidth="1.5" strokeDasharray="4 4" />
-            <circle cx="196" cy="60" r="6" fill="#fff" stroke="#2448C9" strokeWidth="3" />
-          </svg>
-          <span className="w-fit rounded-lg border bg-background px-2 py-1 text-[11px] text-muted-foreground">Argent II atteint · 27/02/26</span>
-          <div className="flex justify-between text-[11px] text-muted-foreground">
-            {['01/01', '01/02', '01/03', '01/04'].map((d) => (
-              <span key={d}>{d}</span>
-            ))}
-          </div>
-        </section>
-      </BlurFade>
+          <BlurFade delay={0.08}>
+            <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+              <div className="flex items-center gap-2">
+                <Leaf className="size-5 text-success" />
+                <h2 className="flex-1 text-[15px] font-semibold">CO₂ économisé</h2>
+                <button type="button" onClick={() => navigate('/compte/classement')} className="flex items-center gap-0.5 text-[13px] font-semibold text-primary">
+                  Classement <ChevronRight className="size-4" />
+                </button>
+              </div>
+              <div className="flex items-end gap-4">
+                <span className="text-[28px] leading-none font-bold">
+                  <NumberTicker value={st.co2Kg} /> kg
+                </span>
+                <span className="text-[13px] font-semibold">
+                  <span className="block text-muted-foreground">
+                    {st.ranking.city} #{st.ranking.position}
+                  </span>
+                  <span className="block text-success">Top {st.ranking.topPercent} %</span>
+                </span>
+              </div>
+              <Co2Chart evolution={st.evolution} />
+            </section>
+          </BlurFade>
+        </>
+      )}
 
       <button type="button" onClick={() => navigate('/compte/historique')} className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3.5 text-left">
         <span className="grid size-9 place-items-center rounded-[10px] bg-secondary text-primary">
@@ -108,10 +173,13 @@ export function Compte() {
 /* G2 · Classement global */
 export function Classement() {
   const { pseudo } = useStore()
-  const podium = [LEADERBOARD[1], LEADERBOARD[0], LEADERBOARD[2]]
+  const board = useQuery('leaderboard', api.leaderboard)
+  const entries = board.data?.entries ?? []
+  const podium = [entries[1], entries[0], entries[2]].filter(Boolean)
   return (
     <Screen>
-      <TopBar title="Classement global" sub="CO₂ économisé · Nantes · ce mois-ci" />
+      <TopBar title="Classement global" sub={board.data ? `CO₂ économisé · ${board.data.scope}` : 'CO₂ économisé'} />
+      <QueryState queries={[board]} />
       <div className="flex items-end justify-center gap-3 pt-2">
         {podium.map((p) => {
           const first = p.rank === 1
@@ -136,7 +204,7 @@ export function Classement() {
         })}
       </div>
       <ListCard className="px-2">
-        {LEADERBOARD.slice(3).map((p, i, arr) => (
+        {entries.slice(3).map((p, i, arr) => (
           <div key={p.rank}>
             {i > 0 && p.rank - arr[i - 1].rank > 1 && <p className="px-2 py-1 text-muted-foreground">…</p>}
             <div className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5', p.me && 'bg-secondary')}>

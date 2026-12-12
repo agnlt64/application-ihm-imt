@@ -1,0 +1,11 @@
+[
+  { "line": "C6", "stop": "Chantrerie", "stopId": "chantrerie", "distance": "100 m" },
+  { "line": "T1", "stop": "Commerce", "stopId": "commerce", "distance": "120 m" },
+  { "line": "T2", "stop": "Commerce", "stopId": "commerce", "distance": "120 m" },
+  { "line": "V1", "stop": "Commerce · 8 vélos", "stopId": "commerce", "distance": "150 m" },
+  { "line": "V2", "stop": "Chantrerie · 3 vélos", "stopId": "chantrerie", "distance": "420 m" },
+  { "line": "T3", "stop": "Bretagne", "stopId": "commerce", "distance": "600 m" },
+  { "line": "C4", "stop": "Facultés", "stopId": "cirque", "distance": "1,2 km" },
+  { "line": "C9", "stop": "Haluchère", "stopId": "cirque", "distance": "2,3 km" },
+  { "line": "75", "stop": "Gachet", "stopId": "chantrerie", "distance": "2,8 km" }
+]

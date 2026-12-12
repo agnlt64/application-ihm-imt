@@ -1,63 +1,24 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ACTIVITIES, DAILY_SPINS, ISSUE_TYPES, WHEEL_DEFAULT, type IssueType } from '@/data'
+import { useData } from '@/api/data-provider'
+import type { HistoryItem, IssueType, UserDefaults } from '@/api/types'
+
+export type { Draw, HistoryItem, HistoryKind } from '@/api/types'
 
 // État de l'application gardé sur l'appareil (pas de compte : cf. maquette, écran Compte).
+// Les valeurs initiales viennent de l'API (GET /me/defaults).
 
-export type Draw = { activityId: string; status: 'ajoutée' | 'relancée' | 'proposée'; at: string }
-export type HistoryKind = 'trajet' | 'sortie' | 'activité' | 'signalement'
-export type HistoryItem = { id: string; kind: HistoryKind; title: string; sub: string; day: string; time: string }
-
-type State = {
-  onboarded: boolean
-  pseudo: string
-  favLines: string[]
-  favStops: string[]
-  wheel: string[]
-  spinsLeft: number
-  draws: Draw[]
-  sortie: string[]
-  activitySearches: string[]
-  issueFilters: IssueType[]
-  activityFilters: string[]
-  maxDistance: number
-  history: HistoryItem[]
-}
-
-const INITIAL: State = {
-  onboarded: false,
-  pseudo: 'Léa_44',
-  favLines: ['C6', 'C4'],
-  favStops: ['chantrerie', 'cirque'],
-  wheel: WHEEL_DEFAULT,
-  spinsLeft: 3,
-  draws: [
-    { activityId: 'bowling', status: 'ajoutée', at: '13:12' },
-    { activityId: 'karting', status: 'relancée', at: '13:11' },
-  ],
-  sortie: ['bowling'],
-  activitySearches: ['Bowling', 'Escape game', 'Bar à jeux', 'Musée d’arts'],
-  issueFilters: ['Ligne bloquée', 'Comportement dangereux', 'Accident', 'Obstacle'],
-  activityFilters: ['Activités en groupe', 'Activités sportives', 'Inclure les activités déjà faites'],
-  maxDistance: 4.5,
-  history: [
-    { id: 'h1', kind: 'trajet', title: 'Ma position → IMT Atlantique', sub: 'Trajet · C6 › T2 · 47 min', day: 'Aujourd’hui', time: '10:55' },
-    { id: 'h2', kind: 'sortie', title: 'Sortie : Bowling', sub: 'Composée avec la roue · 1 étape', day: 'Aujourd’hui', time: '13:12' },
-    { id: 'h3', kind: 'signalement', title: 'Retard signalé · T1 Commerce', sub: 'Signalement · confirmé par 4 usagers', day: 'Hier', time: '18:20' },
-    { id: 'h4', kind: 'trajet', title: 'Gare de Nantes → Maison', sub: 'Trajet · T1 · 22 min', day: 'Hier', time: '17:48' },
-    { id: 'h5', kind: 'activité', title: 'Escape game', sub: 'Activité · 12 rue Malicieuse', day: 'Samedi 7 déc.', time: '15:00' },
-  ],
-}
+type State = UserDefaults & { onboarded: boolean }
 
 const KEY = 'bougez-nantes-v2.1'
 
-function load(): State {
+function load(initial: State): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...INITIAL, ...JSON.parse(raw) }
+    if (raw) return { ...initial, ...JSON.parse(raw) }
   } catch {
     // stockage indisponible (navigation privée) : on repart de l'état initial
   }
-  return INITIAL
+  return initial
 }
 
 function now() {
@@ -65,7 +26,9 @@ function now() {
 }
 
 function useAppState() {
-  const [state, setState] = useState<State>(load)
+  const { userDefaults, config, activityById } = useData()
+  const [initial] = useState<State>(() => ({ ...userDefaults, onboarded: false }))
+  const [state, setState] = useState<State>(() => load(initial))
   const stateRef = useRef(state)
   stateRef.current = state
 
@@ -114,7 +77,7 @@ function useAppState() {
       removeFromSortie: (activityId: string) => set((s) => ({ sortie: s.sortie.filter((id) => id !== activityId) })),
       launchSortie: () =>
         set((s) => {
-          const names = s.sortie.map((id) => ACTIVITIES.find((a) => a.id === id)?.name.split(' de ')[0]).join(' + ')
+          const names = s.sortie.map((id) => activityById(id)?.shortName ?? id).join(' + ')
           return {
             history: [
               { id: crypto.randomUUID(), kind: 'sortie', title: `Sortie : ${names}`, sub: `Composée avec la roue · ${s.sortie.length} étape${s.sortie.length > 1 ? 's' : ''}`, day: 'Aujourd’hui', time: now() },
@@ -128,10 +91,10 @@ function useAppState() {
       setIssueFilters: (issueFilters: IssueType[]) => set({ issueFilters }),
       setActivityFilters: (activityFilters: string[], maxDistance: number) => set({ activityFilters, maxDistance }),
       addHistory,
-      reset: () => setState({ ...INITIAL, onboarded: true, spinsLeft: DAILY_SPINS }),
-      resetAll: () => setState(INITIAL),
+      reset: () => setState({ ...initial, onboarded: true, spinsLeft: config.dailySpins }),
+      resetAll: () => setState(initial),
     }
-  }, [])
+  }, [initial, config.dailySpins, activityById])
 
   return { ...state, ...actions }
 }
@@ -149,5 +112,3 @@ export function useStore() {
   if (!s) throw new Error('useStore doit être utilisé dans <StoreProvider>')
   return s
 }
-
-export const ALL_ISSUE_TYPES = ISSUE_TYPES

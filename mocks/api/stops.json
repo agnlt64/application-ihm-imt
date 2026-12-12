@@ -1,0 +1,39 @@
+[
+  {
+    "id": "chantrerie",
+    "name": "Chantrerie",
+    "lines": ["C6", "C4"],
+    "distance": "450 m",
+    "walkMinutes": 6,
+    "directions": [
+      { "label": "Vers Hermeland", "line": "C6", "times": [5, 12, 19] },
+      { "label": "Vers Chantrerie", "line": "C6", "times": [2, 9, 16] }
+    ],
+    "lastDeparture": "3h00",
+    "problem": "Arrêt « Gare Sud » supprimé jusqu’au 20 décembre"
+  },
+  {
+    "id": "cirque",
+    "name": "Place du Cirque",
+    "lines": ["C1", "C4", "23"],
+    "distance": "1,2 km",
+    "walkMinutes": 15,
+    "directions": [
+      { "label": "Vers Gare Sud", "line": "C4", "times": [4, 14, 24] },
+      { "label": "Vers Ranzay", "line": "C4", "times": [7, 17, 27] }
+    ],
+    "lastDeparture": "0h45"
+  },
+  {
+    "id": "commerce",
+    "name": "Commerce",
+    "lines": ["T1", "T2"],
+    "distance": "120 m",
+    "walkMinutes": 2,
+    "directions": [
+      { "label": "Vers Ranzay", "line": "T1", "times": [2, 9, 16] },
+      { "label": "Vers Beaujoire", "line": "T2", "times": [5, 12, 19] }
+    ],
+    "lastDeparture": "1h30"
+  }
+]

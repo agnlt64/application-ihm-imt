@@ -1,0 +1,13 @@
+{
+  "scope": "Nantes · ce mois-ci",
+  "entries": [
+    { "rank": 1, "name": "TramFan", "kg": 400 },
+    { "rank": 2, "name": "Maëlle_K", "kg": 398 },
+    { "rank": 3, "name": "Jules.B", "kg": 350 },
+    { "rank": 4, "name": "Nina.R", "kg": 332 },
+    { "rank": 5, "name": "Bus_lover", "kg": 300 },
+    { "rank": 6, "name": "Tom44", "kg": 297 },
+    { "rank": 357, "name": "Moi", "kg": 200, "me": true },
+    { "rank": 358, "name": "Arthur_N", "kg": 197 }
+  ]
+}

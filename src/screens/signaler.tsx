@@ -7,8 +7,11 @@ import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Callout, LineChip, Screen, TopBar, bigButton } from '@/components/app/kit'
-import { LINES, REPORT_LINES, REPORT_TYPES } from '@/data'
+import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
+import { api } from '@/api/client'
+import { useData } from '@/api/data-provider'
+import { useQuery } from '@/api/use-query'
 
 const ICONS: Record<string, LucideIcon> = {
   retard: Clock,
@@ -25,12 +28,14 @@ const ICONS: Record<string, LucideIcon> = {
 /* E1 · Type de problème */
 export function SignalerType() {
   const navigate = useNavigate()
+  const types = useQuery('reports/types', api.reportTypes)
   return (
     <Screen tabs={false}>
       <TopBar title="Signaler un problème" sub="Étape 1 sur 2 · Que se passe-t-il ?" />
+      <QueryState queries={[types]} />
       <div className="grid grid-cols-3 gap-x-2 gap-y-5 pt-2">
-        {REPORT_TYPES.map((t, i) => {
-          const Icon = ICONS[t.id]
+        {types.data?.map((t, i) => {
+          const Icon = ICONS[t.id] ?? Ellipsis
           return (
             <BlurFade key={t.id} delay={i * 0.03}>
               <button type="button" onClick={() => navigate(`/signaler/ligne?type=${t.id}`)} className="flex w-full flex-col items-center gap-2 active:scale-95">
@@ -53,12 +58,25 @@ export function SignalerLigne() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { addHistory } = useStore()
-  const type = REPORT_TYPES.find((t) => t.id === params.get('type')) ?? REPORT_TYPES[0]
-  const Icon = ICONS[type.id]
-  const [line, setLine] = useState('C6')
+  const { lineByCode } = useData()
+  const types = useQuery('reports/types', api.reportTypes)
+  const reportLines = useQuery('reports/lines', api.reportLines)
+  const [picked, setLine] = useState<string>()
   const [q, setQ] = useState('')
-  const lines = REPORT_LINES.filter((l) => (l.line + LINES[l.line]?.name).toLowerCase().includes(q.toLowerCase()))
+  const type = types.data?.find((t) => t.id === params.get('type')) ?? types.data?.[0]
+  // par défaut : la ligne la plus pertinente (trajet en cours)
+  const line = picked ?? reportLines.data?.[0]?.line
+  const lines = (reportLines.data ?? []).filter((l) => (l.line + lineByCode(l.line)?.name).toLowerCase().includes(q.toLowerCase()))
   const groups = [...new Set(lines.map((l) => l.group))]
+
+  if (!type || !line)
+    return (
+      <Screen tabs={false}>
+        <TopBar title="Signaler un problème" sub="Étape 2 sur 2 · Quelle ligne ?" />
+        <QueryState queries={[types, reportLines]} />
+      </Screen>
+    )
+  const Icon = ICONS[type.id] ?? Ellipsis
 
   const confirm = () => {
     addHistory({ kind: 'signalement', title: `${type.label} signalé · ${line}`, sub: 'Signalement · en attente de confirmation' })
@@ -89,7 +107,7 @@ export function SignalerLigne() {
                 <label key={l.line} className="flex items-center gap-3 py-2.5">
                   <RadioGroupItem value={l.line} className="size-5" />
                   <LineChip code={l.line} />
-                  <span className="text-[15px]">{l.dir}</span>
+                  <span className="text-[15px]">{l.direction}</span>
                 </label>
               ))}
           </div>

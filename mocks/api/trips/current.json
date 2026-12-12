@@ -1,0 +1,14 @@
+{
+  "from": "67 rue Tasty Crousty",
+  "to": "IMT Atlantique",
+  "duration": 47,
+  "depart": "10:55",
+  "arrive": "11:42",
+  "segments": ["C6", "T2"],
+  "steps": [
+    { "time": "10:55", "place": "67 rue Tasty Crousty", "walk": { "meters": 267, "minutes": 3 } },
+    { "time": "10:58", "place": "Commerce", "line": "C6", "direction": "vers Chantrerie", "departures": ["11:00", "11:06", "11:12"] },
+    { "time": "11:24", "place": "Hôtel Dieu", "line": "T2", "direction": "vers Beaujoire", "departures": ["11:30"] },
+    { "time": "11:42", "place": "IMT Atlantique" }
+  ]
+}

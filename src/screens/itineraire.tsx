@@ -8,8 +8,10 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { BorderBeam } from '@/components/ui/border-beam'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Callout, ListCard, RoundButton, Row, Screen, Segments, TopBar, bigButton } from '@/components/app/kit'
-import { ITINERARIES, SEARCH_HISTORY } from '@/data'
+import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
+import { api } from '@/api/client'
+import { useQuery } from '@/api/use-query'
 
 function OriginDestination({ to, onTo, onSwap, editable }: { to: string; onTo?: (v: string) => void; onSwap: () => void; editable?: boolean }) {
   return (
@@ -51,8 +53,10 @@ function OriginDestination({ to, onTo, onSwap, editable }: { to: string; onTo?: 
 export function ItineraireSaisie() {
   const navigate = useNavigate()
   const [to, setTo] = useState('')
+  const history = useQuery('places/history', api.searchHistory)
   const go = (dest: string) => navigate(`/itineraire/resultats?to=${encodeURIComponent(dest)}`)
-  const matches = SEARCH_HISTORY.filter((h) => h.title.toLowerCase().includes(to.toLowerCase()))
+  const all = history.data ?? []
+  const matches = all.filter((h) => h.title.toLowerCase().includes(to.toLowerCase()))
   return (
     <Screen>
       <TopBar title="Itinéraires" />
@@ -65,8 +69,9 @@ export function ItineraireSaisie() {
         <OriginDestination to={to} onTo={setTo} editable onSwap={() => {}} />
       </form>
       <h2 className="text-[17px] font-semibold">{to ? 'Suggestions' : 'Historique'}</h2>
+      <QueryState queries={[history]} />
       <ListCard>
-        {(matches.length ? matches : SEARCH_HISTORY).map((h) => (
+        {(matches.length ? matches : all).map((h) => (
           <Row key={h.title} onClick={() => go(h.title)} leading={<Clock className="size-5 text-muted-foreground" />} title={h.title} sub={h.sub} chevron />
         ))}
       </ListCard>
@@ -76,6 +81,7 @@ export function ItineraireSaisie() {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
+const hm = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${pad(minutes % 60)}`)
 const DAYS = ['Aujourd’hui', 'Demain', 'Après-demain']
 
 /* B2 + B3 · Résultats et choix de l'heure */
@@ -83,7 +89,10 @@ export function ItineraireResultats() {
   const navigate = useNavigate()
   const { addHistory } = useStore()
   const [params] = useSearchParams()
-  const to = params.get('to') || 'IMT Atlantique'
+  const history = useQuery('places/history', api.searchHistory)
+  const to = params.get('to') || history.data?.[0]?.title || ''
+  const results = useQuery(`itineraries?to=${to}`, () => api.itineraries(to))
+  const walk = results.data?.walk
   const [swapped, setSwapped] = useState(false)
   const [when, setWhen] = useState<{ kind: 'depart' | 'arrivee'; day: number; h: number; m: number } | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -120,17 +129,18 @@ export function ItineraireResultats() {
           +10 min
         </Button>
       </div>
+      <QueryState queries={[results]} />
       <Tabs defaultValue="transports">
         <TabsList className="h-11 w-full rounded-xl">
           <TabsTrigger value="transports" className="rounded-lg text-[13px]">
             Transports
           </TabsTrigger>
-          <TabsTrigger value="pied" className="rounded-lg text-[13px]">
-            À pied · 1 h 05
+          <TabsTrigger value="pied" className="rounded-lg text-[13px]" disabled={!walk}>
+            À pied{walk && ` · ${hm(walk.duration)}`}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="transports" className="mt-3 flex flex-col gap-3">
-          {ITINERARIES.map((it, i) => (
+          {results.data?.transit.map((it, i) => (
             <BlurFade key={it.id} delay={i * 0.06}>
               <button
                 type="button"
@@ -158,13 +168,17 @@ export function ItineraireResultats() {
           ))}
         </TabsContent>
         <TabsContent value="pied" className="mt-3">
-          <button type="button" onClick={() => choose(65, ['à pied'])} className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
-            <Footprints className="size-6 text-primary" />
-            <span className="flex-1">
-              <span className="block text-[17px] font-semibold">1 h 05 à pied</span>
-              <span className="block text-[13px] text-muted-foreground">5,2 km · 0 g de CO₂</span>
-            </span>
-          </button>
+          {walk && (
+            <button type="button" onClick={() => choose(walk.duration, ['à pied'])} className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
+              <Footprints className="size-6 text-primary" />
+              <span className="flex-1">
+                <span className="block text-[17px] font-semibold">{hm(walk.duration)} à pied</span>
+                <span className="block text-[13px] text-muted-foreground">
+                  {walk.distanceKm.toLocaleString('fr-FR')} km · {walk.co2Grams} g de CO₂
+                </span>
+              </span>
+            </button>
+          )}
         </TabsContent>
       </Tabs>
 

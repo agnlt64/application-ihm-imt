@@ -1,25 +1,18 @@
 import { motion } from 'motion/react'
-import { ACTIVITIES } from '@/data'
+import { useData } from '@/api/data-provider'
 
-const SHORT: Record<string, string> = {
-  bowling: 'Bowling',
-  musee: 'Musée',
-  escape: 'Escape game',
-  lu: 'Bar',
-  versailles: 'Balade',
-  karting: 'Karting',
-  laser: 'Laser game',
-  patinoire: 'Patinoire',
-  cinema: 'Cinéma',
+/** Nom court d'une activité (libellés de la roue, puces…). */
+export function useShortName() {
+  const { activityById } = useData()
+  return (id: string) => activityById(id)?.shortName ?? id
 }
-
-export const shortName = (id: string) => SHORT[id] ?? ACTIVITIES.find((a) => a.id === id)?.name ?? id
 
 /**
  * Roue des activités. `rotation` est piloté par le parent : on calcule l'angle
  * pour que le secteur tiré s'arrête sous le pointeur.
  */
 export function Wheel({ ids, rotation, size = 260, onDone }: { ids: string[]; rotation: number; size?: number; onDone?: () => void }) {
+  const shortName = useShortName()
   const n = Math.max(ids.length, 1)
   const R = 120
   const c = 130

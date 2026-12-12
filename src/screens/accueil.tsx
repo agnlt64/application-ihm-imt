@@ -1,15 +1,23 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { motion } from 'motion/react'
-import { Clock, Compass, Dices, Ellipsis, Footprints, GraduationCap, House, Leaf, Route, Search, TriangleAlert, User, X } from 'lucide-react'
+import { Briefcase, Clock, Compass, Dices, Ellipsis, Footprints, GraduationCap, House, Leaf, MapPin, Route, Search, TriangleAlert, User, X, type LucideIcon } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Ripple } from '@/components/ui/ripple'
 import { ShimmerButton } from '@/components/ui/shimmer-button'
 import { MapView, ReportDiamond } from '@/components/app/map-view'
 import { IconBubble, LineChip, RoundButton, Row, Segments, TabBar, bigButton } from '@/components/app/kit'
+import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
+import { api } from '@/api/client'
+import { useData } from '@/api/data-provider'
+import { useQuery } from '@/api/use-query'
+import type { SavedPlace } from '@/api/types'
 import { cn } from '@/lib/utils'
+
+const PLACE_ICON: Record<SavedPlace['kind'], LucideIcon> = { home: House, school: GraduationCap, work: Briefcase, other: MapPin }
+const resultsFor = (to: string) => `/itineraire/resultats?to=${encodeURIComponent(to)}`
 
 /* A0 · Bienvenue (premier lancement) — retour « but premier de l'appli pas clair » */
 export function Bienvenue() {
@@ -83,6 +91,9 @@ export function Bienvenue() {
 export function Accueil() {
   const navigate = useNavigate()
   const [expanded, setExpanded] = useState(false)
+  const saved = useQuery('places/saved', api.savedPlaces)
+  const recent = useQuery('places/recent', api.recentPlaces)
+  const trips = useQuery('trips/recent', api.recentTrips)
 
   return (
     <>
@@ -121,22 +132,21 @@ export function Accueil() {
               <Search className="size-5" />
               Rechercher un itinéraire
             </button>
-            <div>
-              <Row
-                onClick={() => navigate('/itineraire/resultats')}
-                leading={<IconBubble icon={House} />}
-                title="Maison"
-                sub="18 min · 12 rue des Olivettes"
-                trailing={<Ellipsis className="size-5 text-muted-foreground" />}
-              />
-              <Row
-                onClick={() => navigate('/itineraire/resultats')}
-                leading={<IconBubble icon={GraduationCap} />}
-                title="École"
-                sub="24 min · IMT Atlantique"
-                trailing={<Ellipsis className="size-5 text-muted-foreground" />}
-              />
-            </div>
+            <QueryState queries={[saved, recent, trips]} />
+            {!!saved.data?.length && (
+              <div>
+                {saved.data.map((p) => (
+                  <Row
+                    key={p.id}
+                    onClick={() => navigate(resultsFor(p.address))}
+                    leading={<IconBubble icon={PLACE_ICON[p.kind] ?? MapPin} />}
+                    title={p.label}
+                    sub={`${p.duration} min · ${p.address}`}
+                    trailing={<Ellipsis className="size-5 text-muted-foreground" />}
+                  />
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => navigate('/activites')}
@@ -151,18 +161,25 @@ export function Accueil() {
               </span>
             </button>
             <div className="h-px bg-border" />
-            {['Chantrerie|44300 Nantes', '17 avenue du Général Leclerc|44000 Nantes', '67 rue Tasty Crousty|44000 Nantes'].map((r) => {
-              const [t, s] = r.split('|')
-              return <Row key={t} onClick={() => navigate('/itineraire/resultats')} leading={<Clock className="size-5 text-muted-foreground" />} title={t} sub={s} className="py-2" />
-            })}
-            <h2 className="pt-1 text-[17px] font-semibold">Récemment consulté</h2>
-            <button type="button" onClick={() => navigate('/trajet')} className="flex flex-col gap-2.5 rounded-2xl border bg-background p-4 text-left">
-              <span className="text-[15px] font-semibold">Place Nelson Mandela → IMT Atlantique</span>
-              <span className="flex items-center justify-between">
-                <Segments codes={['C6', 'T2']} />
-                <span className="text-[15px] font-semibold">47 min</span>
-              </span>
-            </button>
+            {recent.data?.map((r) => (
+              <Row key={r.title} onClick={() => navigate(resultsFor(r.title))} leading={<Clock className="size-5 text-muted-foreground" />} title={r.title} sub={r.sub} className="py-2" />
+            ))}
+            {!!trips.data?.length && (
+              <>
+                <h2 className="pt-1 text-[17px] font-semibold">Récemment consulté</h2>
+                {trips.data.map((t) => (
+                  <button key={t.id} type="button" onClick={() => navigate('/trajet')} className="flex flex-col gap-2.5 rounded-2xl border bg-background p-4 text-left">
+                    <span className="text-[15px] font-semibold">
+                      {t.from} → {t.to}
+                    </span>
+                    <span className="flex items-center justify-between">
+                      <Segments codes={t.segments} />
+                      <span className="text-[15px] font-semibold">{t.duration} min</span>
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
           </div>
         </motion.section>
       </div>
@@ -171,15 +188,14 @@ export function Accueil() {
   )
 }
 
+const WALK_COLOR = '#98A2B3'
+
 /* A3 · Accueil avec le trajet choisi (depuis un itinéraire, une activité ou une sortie) */
 export function TrajetChoisi() {
   const navigate = useNavigate()
-  const steps = [
-    { time: '10:55', place: '67 rue Tasty Crousty', walk: 'Marcher 267 m · 3 min', color: '#98A2B3' },
-    { time: '10:58', place: 'Commerce', line: 'C6', dir: 'vers Chantrerie', color: '#1B8A3A', deps: ['11:00', '11:06', '11:12'] },
-    { time: '11:24', place: 'Hôtel Dieu', line: 'T2', dir: 'vers Beaujoire', color: '#D7263D', deps: ['11:30'] },
-    { time: '11:42', place: 'IMT Atlantique' },
-  ]
+  const { lineByCode } = useData()
+  const trip = useQuery('trips/current', api.currentTrip)
+  const steps = (trip.data?.steps ?? []).map((s) => ({ ...s, color: s.walk ? WALK_COLOR : s.line ? lineByCode(s.line)?.color : undefined }))
   return (
     <>
       <div className="relative flex-1 overflow-hidden">
@@ -190,13 +206,20 @@ export function TrajetChoisi() {
           <div className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-3 pb-4">
             <div className="flex items-center gap-3">
               <div className="flex-1">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="text-xl font-bold">47 min</span>
-                  <span className="text-[13px] font-semibold text-muted-foreground">10:55 → 11:42</span>
-                </div>
-                <div className="mt-1.5">
-                  <Segments codes={['C6', 'T2']} />
-                </div>
+                <QueryState queries={[trip]} />
+                {trip.data && (
+                  <>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-xl font-bold">{trip.data.duration} min</span>
+                      <span className="text-[13px] font-semibold text-muted-foreground">
+                        {trip.data.depart} → {trip.data.arrive}
+                      </span>
+                    </div>
+                    <div className="mt-1.5">
+                      <Segments codes={trip.data.segments} />
+                    </div>
+                  </>
+                )}
               </div>
               <RoundButton aria-label="Fermer le trajet" onClick={() => navigate('/')}>
                 <X className="size-5" />
@@ -214,17 +237,17 @@ export function TrajetChoisi() {
                     <span className="text-[15px] leading-none font-semibold">{s.place}</span>
                     {s.walk && (
                       <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                        <Footprints className="size-4" /> {s.walk}
+                        <Footprints className="size-4" /> Marcher {s.walk.meters} m · {s.walk.minutes} min
                       </span>
                     )}
                     {s.line && (
                       <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                        <LineChip code={s.line} /> {s.dir}
+                        <LineChip code={s.line} /> {s.direction}
                       </span>
                     )}
-                    {s.deps && (
+                    {s.departures && (
                       <span className="flex gap-1.5">
-                        {s.deps.map((d, j) => (
+                        {s.departures.map((d, j) => (
                           <span key={d} className={cn('rounded-lg px-2 py-1 text-[13px] font-semibold', j === 0 ? 'bg-secondary text-primary' : 'bg-muted text-muted-foreground')}>
                             {j === 0 ? `Départ ${d}` : d}
                           </span>

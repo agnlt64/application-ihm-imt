@@ -4,17 +4,30 @@ import { CircleMinus, CirclePlus, Footprints, LocateFixed, MapPin, Moon, Search,
 import { Input } from '@/components/ui/input'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Callout, ChipButton, IconBubble, LineChip, ListCard, RoundButton, Row, Screen, SectionTitle, TopBar } from '@/components/app/kit'
-import { LINES, NEARBY, STOPS, type LineTab } from '@/data'
+import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
+import { api } from '@/api/client'
+import { useData } from '@/api/data-provider'
+import { useQuery } from '@/api/use-query'
+import type { Mode } from '@/api/types'
 import { cn } from '@/lib/utils'
 
-const TABS: LineTab[] = ['Favoris', 'Tramway', 'Vélo', 'Bus']
+type Tab = 'favoris' | Mode
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'favoris', label: 'Favoris' },
+  { id: 'tram', label: 'Tramway' },
+  { id: 'velo', label: 'Vélo' },
+  { id: 'bus', label: 'Bus' },
+]
 
 /* C1 / C2 · Horaires : favoris ou lignes à proximité */
 export function Horaires() {
   const navigate = useNavigate()
   const { favLines, favStops, toggleFavLine, toggleFavStop } = useStore()
-  const [tab, setTab] = useState<LineTab>('Favoris')
+  const { lineByCode } = useData()
+  const stops = useQuery('stops', api.stops)
+  const nearby = useQuery('stops/nearby', api.nearby)
+  const [tab, setTab] = useState<Tab>('favoris')
   const [q, setQ] = useState('')
   const match = (s: string) => s.toLowerCase().includes(q.toLowerCase())
 
@@ -27,27 +40,28 @@ export function Horaires() {
       </div>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="tablist">
         {TABS.map((t) => (
-          <ChipButton key={t} role="tab" aria-selected={tab === t} selected={tab === t} onClick={() => setTab(t)}>
-            {t}
+          <ChipButton key={t.id} role="tab" aria-selected={tab === t.id} selected={tab === t.id} onClick={() => setTab(t.id)}>
+            {t.label}
           </ChipButton>
         ))}
       </div>
+      <QueryState queries={[stops, nearby]} />
 
-      {tab === 'Favoris' ? (
+      {tab === 'favoris' ? (
         <>
           <SectionTitle>Mes lignes</SectionTitle>
-          {favLines.filter((c) => match(c + LINES[c]?.name)).length ? (
+          {favLines.filter((c) => match(c + lineByCode(c)?.name)).length ? (
             <ListCard>
               {favLines
-                .filter((c) => match(c + LINES[c]?.name))
+                .filter((c) => match(c + lineByCode(c)?.name))
                 .map((c) => (
                   <Row
                     key={c}
                     leading={<LineChip code={c} />}
-                    title={LINES[c]?.name}
+                    title={lineByCode(c)?.name}
                     trailing={
                       <span className="flex items-center gap-3">
-                        <span className="text-[13px] font-semibold text-muted-foreground">{c === 'C6' ? '100 m' : '1,2 km'}</span>
+                        <span className="text-[13px] font-semibold text-muted-foreground">{nearby.data?.find((n) => n.line === c)?.distance}</span>
                         <button type="button" aria-label={`Retirer la ligne ${c} des favoris`} onClick={() => toggleFavLine(c)}>
                           <CircleMinus className="size-[22px] text-destructive" />
                         </button>
@@ -61,7 +75,7 @@ export function Horaires() {
           )}
           <SectionTitle>Mes arrêts</SectionTitle>
           <ListCard>
-            {STOPS.filter((s) => favStops.includes(s.id) && match(s.name)).map((s) => (
+            {stops.data?.filter((s) => favStops.includes(s.id) && match(s.name)).map((s) => (
               <Row
                 key={s.id}
                 onClick={() => navigate(`/horaires/arret/${s.id}`)}
@@ -95,8 +109,8 @@ export function Horaires() {
             <LocateFixed className="size-4 text-primary" /> Triées par proximité de votre position
           </p>
           <ListCard>
-            {NEARBY[tab]
-              .filter((n) => match(n.line + n.stop + LINES[n.line]?.name))
+            {nearby.data
+              ?.filter((n) => lineByCode(n.line)?.mode === tab && match(n.line + n.stop + lineByCode(n.line)?.name))
               .map((n) => {
                 const fav = favLines.includes(n.line)
                 return (
@@ -104,7 +118,7 @@ export function Horaires() {
                     key={n.line}
                     onClick={() => navigate(`/horaires/arret/${n.stopId}`)}
                     leading={<LineChip code={n.line} />}
-                    title={LINES[n.line]?.name}
+                    title={lineByCode(n.line)?.name}
                     sub={`Arrêt ${n.stop}`}
                     trailing={
                       <span className="flex items-center gap-3">
@@ -139,7 +153,15 @@ export function Horaires() {
 export function Arret() {
   const { id } = useParams()
   const { favStops, toggleFavStop } = useStore()
-  const stop = STOPS.find((s) => s.id === id) ?? STOPS[0]
+  const stops = useQuery('stops', api.stops)
+  const stop = stops.data?.find((s) => s.id === id) ?? stops.data?.[0]
+  if (!stop)
+    return (
+      <Screen>
+        <TopBar title="Arrêt" />
+        <QueryState queries={[stops]} />
+      </Screen>
+    )
   const fav = favStops.includes(stop.id)
   return (
     <Screen>
@@ -153,7 +175,7 @@ export function Arret() {
         }
       />
       <span className="flex w-fit items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-[13px] font-semibold text-primary">
-        <Footprints className="size-4" /> À {stop.distance} · 6 min à pied
+        <Footprints className="size-4" /> À {stop.distance} · {stop.walkMinutes} min à pied
       </span>
       {stop.directions.map((d, i) => (
         <BlurFade key={d.label} delay={i * 0.08}>
