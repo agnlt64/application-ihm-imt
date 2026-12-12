@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { ArrowUpDown, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, Footprints, Route } from 'lucide-react'
+import { ArrowUpDown, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, Footprints, Leaf, Route } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -83,6 +83,9 @@ export function ItineraireSaisie() {
 const pad = (n: number) => String(n).padStart(2, '0')
 const hm = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${pad(minutes % 60)}`)
 const DAYS = ['Aujourd’hui', 'Demain', 'Après-demain']
+const co2 = (grams: number) => (grams < 1000 ? `${grams.toLocaleString('fr-FR')} g` : `${(grams / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`)
+/** Élément de `list` qui minimise `key` (le premier en cas d'égalité). */
+const minBy = <T,>(list: T[], key: (x: T) => number) => list.reduce<T | undefined>((best, x) => (best === undefined || key(x) < key(best) ? x : best), undefined)
 
 /* B2 + B3 · Résultats et choix de l'heure */
 export function ItineraireResultats() {
@@ -93,6 +96,11 @@ export function ItineraireResultats() {
   const to = params.get('to') || history.data?.[0]?.title || ''
   const results = useQuery(`itineraries?to=${to}`, () => api.itineraries(to))
   const walk = results.data?.walk
+  const transit = results.data?.transit ?? []
+  const fastest = minBy(transit, (it) => it.duration)
+  const greenest = minBy(transit, (it) => it.co2Grams)
+  // CO₂ évité en marchant plutôt qu'en prenant le trajet le plus rapide
+  const walkSaving = walk && fastest ? fastest.co2Grams - walk.co2Grams : 0
   const [swapped, setSwapped] = useState(false)
   const [when, setWhen] = useState<{ kind: 'depart' | 'arrivee'; day: number; h: number; m: number } | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -140,32 +148,42 @@ export function ItineraireResultats() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="transports" className="mt-3 flex flex-col gap-3">
-          {results.data?.transit.map((it, i) => (
-            <BlurFade key={it.id} delay={i * 0.06}>
-              <button
-                type="button"
-                onClick={() => choose(it.duration, it.segments)}
-                className="relative flex w-full flex-col gap-2.5 overflow-hidden rounded-2xl border bg-card p-4 text-left active:scale-[0.99]"
-              >
-                {i === 0 && (
-                  <>
-                    <span className="w-fit rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-primary">Recommandé</span>
-                    <BorderBeam size={90} duration={7} colorFrom="#2448C9" colorTo="#7EA0FF" borderWidth={2} />
-                  </>
-                )}
-                <span className="flex items-center justify-between">
-                  <Segments codes={it.segments} />
-                  <span className="text-[17px] font-semibold">{it.duration} min</span>
-                </span>
-                <span className="flex justify-between gap-2 text-[13px] text-muted-foreground">
-                  <span>{it.note}</span>
-                  <span className="shrink-0 font-semibold">
-                    {it.depart} → {it.arrive}
+          {transit.map((it, i) => {
+            const isFastest = it === fastest
+            const isGreenest = it === greenest
+            return (
+              <BlurFade key={it.id} delay={i * 0.06}>
+                <button
+                  type="button"
+                  onClick={() => choose(it.duration, it.segments)}
+                  className="relative flex w-full flex-col gap-2.5 overflow-hidden rounded-2xl border bg-card p-4 text-left active:scale-[0.99]"
+                >
+                  {(isFastest || isGreenest) && (
+                    <span className="flex gap-1.5">
+                      {isFastest && <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-primary">Recommandé</span>}
+                      {isGreenest && <span className="rounded-md bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">Moins de CO₂</span>}
+                    </span>
+                  )}
+                  {isFastest && <BorderBeam size={90} duration={7} colorFrom="#2448C9" colorTo="#7EA0FF" borderWidth={2} />}
+                  {/* décalé quand le même trajet est aussi le plus rapide, pour que les deux liserets ne se superposent pas */}
+                  {isGreenest && <BorderBeam size={90} duration={7} delay={isFastest ? 3.5 : 0} colorFrom="#12803F" colorTo="#6CE9A6" borderWidth={2} />}
+                  <span className="flex items-center justify-between">
+                    <Segments codes={it.segments} />
+                    <span className="text-[17px] font-semibold">{it.duration} min</span>
                   </span>
-                </span>
-              </button>
-            </BlurFade>
-          ))}
+                  <span className="flex justify-between gap-2 text-[13px] text-muted-foreground">
+                    <span>{it.note}</span>
+                    <span className="shrink-0 font-semibold">
+                      {it.depart} → {it.arrive}
+                    </span>
+                  </span>
+                  <span className={`flex items-center gap-1.5 text-[13px] font-semibold ${isGreenest ? 'text-success' : 'text-muted-foreground'}`}>
+                    <Leaf className="size-4" /> {co2(it.co2Grams)} de CO₂
+                  </span>
+                </button>
+              </BlurFade>
+            )
+          })}
         </TabsContent>
         <TabsContent value="pied" className="mt-3">
           {walk && (
@@ -173,9 +191,16 @@ export function ItineraireResultats() {
               <Footprints className="size-6 text-primary" />
               <span className="flex-1">
                 <span className="block text-[17px] font-semibold">{hm(walk.duration)} à pied</span>
-                <span className="block text-[13px] text-muted-foreground">
-                  {walk.distanceKm.toLocaleString('fr-FR')} km · {walk.co2Grams} g de CO₂
-                </span>
+                <span className="block text-[13px] text-muted-foreground">{walk.distanceKm.toLocaleString('fr-FR')} km</span>
+                {walkSaving > 0 ? (
+                  <span className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-success">
+                    <Leaf className="size-4" /> {co2(walkSaving)} de CO₂ économisés par rapport au trajet le plus rapide
+                  </span>
+                ) : (
+                  <span className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <Leaf className="size-4" /> {co2(walk.co2Grams)} de CO₂
+                  </span>
+                )}
               </span>
             </button>
           )}
