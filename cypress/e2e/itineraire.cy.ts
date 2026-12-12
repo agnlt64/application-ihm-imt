@@ -16,7 +16,7 @@ describe('Itinéraires', () => {
       cy.contains('button', target.title).click()
 
       cy.wait('@itineraries').its('request.query.to').should('eq', target.title)
-      cy.location('search').should('include', `to=${encodeURIComponent(target.title)}`)
+      cy.location('search').should((search) => expect(new URLSearchParams(search).get('to')).to.eq(target.title))
     })
   })
 

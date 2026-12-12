@@ -53,7 +53,13 @@ export const api = {
   activities: () => get<Activity[]>('/activities'),
   categories: () => get<CategoryStyle[]>('/activities/categories'),
   activityFilters: () => get<string[]>('/activities/filters'),
-  itineraries: (to: string) => get<Itineraries>(`/itineraries?to=${encodeURIComponent(to)}`),
+  /** `from` / `to` absents = position actuelle de l'utilisateur. */
+  itineraries: (from: string | null, to: string | null) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    return get<Itineraries>(`/itineraries?${q}`)
+  },
   currentTrip: () => get<Trip>('/trips/current'),
   recentTrips: () => get<RecentTrip[]>('/trips/recent'),
   savedPlaces: () => get<SavedPlace[]>('/places/saved'),
