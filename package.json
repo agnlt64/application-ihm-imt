@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck:e2e": "tsc -p cypress",
-    "dev:e2e": "VITE_API_MOCKS=false vite --port 5174 --strictPort",
+    "dev:e2e": "VITE_API_MOCKS=false vite --port 5174 --strictPort --bypass-lock",
     "cy:open": "cypress open --e2e",
     "cy:run": "cypress run --e2e",
     "test:e2e": "start-server-and-test dev:e2e http://localhost:5174 cy:run",

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useData } from '@/api/data-provider'
-import type { HistoryItem, IssueType, UserDefaults } from '@/api/types'
+import type { HistoryItem, IssueType, TripAlerts, UserDefaults } from '@/api/types'
 
 export type { Draw, HistoryItem, HistoryKind } from '@/api/types'
 
@@ -90,6 +90,8 @@ function useAppState() {
       forgetSearch: (q?: string) => set((s) => ({ activitySearches: q ? s.activitySearches.filter((x) => x !== q) : [] })),
       setIssueFilters: (issueFilters: IssueType[]) => set({ issueFilters }),
       setActivityFilters: (activityFilters: string[], maxDistance: number) => set({ activityFilters, maxDistance }),
+      // Préférences seulement : l'envoi réel des notifications sera branché plus tard.
+      setTripAlerts: (tripAlerts: TripAlerts) => set({ tripAlerts }),
       addHistory,
       reset: () => setState({ ...initial, onboarded: true, spinsLeft: config.dailySpins }),
       resetAll: () => setState(initial),

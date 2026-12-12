@@ -118,6 +118,12 @@ export type Draw = { activityId: string; status: DrawStatus; at: string }
 export type HistoryKind = 'trajet' | 'sortie' | 'activité' | 'signalement'
 export type HistoryItem = { id: string; kind: HistoryKind; title: string; sub: string; day: string; time: string }
 
+/**
+ * Notifications à l'approche des arrêts du trajet en cours (correspondances et arrêt final).
+ * `stops` : lieux choisis (absent = tous les arrêts proposés).
+ */
+export type TripAlerts = { enabled: boolean; leadMinutes: number; stops?: string[] }
+
 /** Profil par défaut d'un nouvel utilisateur (avant toute personnalisation sur l'appareil). */
 export type UserDefaults = {
   pseudo: string
@@ -131,11 +137,14 @@ export type UserDefaults = {
   issueFilters: IssueType[]
   activityFilters: string[]
   maxDistance: number
+  tripAlerts: TripAlerts
   history: HistoryItem[]
 }
 
 export type AppConfig = {
   dailySpins: number
+  /** Délais proposés (en minutes) pour être prévenu avant un arrêt. */
+  tripAlerts: { leadMinutes: number[] }
   wheel: { min: number; max: number }
   activityDistance: { min: number; max: number; step: number }
   outing: {

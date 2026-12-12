@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { motion } from 'motion/react'
-import { Briefcase, Clock, Compass, Dices, Ellipsis, Footprints, GraduationCap, House, Leaf, MapPin, Route, Search, TriangleAlert, User, X, type LucideIcon } from 'lucide-react'
+import { BellRing, Briefcase, Clock, Compass, Dices, Ellipsis, Footprints, GraduationCap, House, Leaf, MapPin, Route, Search, TriangleAlert, User, X, type LucideIcon } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Ripple } from '@/components/ui/ripple'
@@ -9,6 +9,7 @@ import { ShimmerButton } from '@/components/ui/shimmer-button'
 import { MapView, ReportDiamond } from '@/components/app/map-view'
 import { IconBubble, LineChip, RoundButton, Row, Segments, TabBar, bigButton } from '@/components/app/kit'
 import { QueryState } from '@/components/app/query-state'
+import { TripAlertsButton, TripAlertsDrawer, TripAlertsSummary, alertStops, alertedPlaces } from '@/components/app/trip-alerts'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
 import { useData } from '@/api/data-provider'
@@ -194,8 +195,12 @@ const WALK_COLOR = '#98A2B3'
 export function TrajetChoisi() {
   const navigate = useNavigate()
   const { lineByCode } = useData()
+  const { tripAlerts } = useStore()
   const trip = useQuery('trips/current', api.currentTrip)
+  const [alertsOpen, setAlertsOpen] = useState(false)
   const steps = (trip.data?.steps ?? []).map((s) => ({ ...s, color: s.walk ? WALK_COLOR : s.line ? lineByCode(s.line)?.color : undefined }))
+  const stopsForAlerts = alertStops(trip.data?.steps ?? [])
+  const alerted = alertedPlaces(tripAlerts, stopsForAlerts)
   return (
     <>
       <div className="relative flex-1 overflow-hidden">
@@ -221,10 +226,12 @@ export function TrajetChoisi() {
                   </>
                 )}
               </div>
+              {stopsForAlerts.length > 0 && <TripAlertsButton active={alerted.length > 0} onClick={() => setAlertsOpen(true)} />}
               <RoundButton aria-label="Fermer le trajet" onClick={() => navigate('/')}>
                 <X className="size-5" />
               </RoundButton>
             </div>
+            {alerted.length > 0 && <TripAlertsSummary count={alerted.length} leadMinutes={tripAlerts.leadMinutes} onClick={() => setAlertsOpen(true)} />}
             <ol>
               {steps.map((s, i) => (
                 <li key={i} className="flex gap-3">
@@ -234,7 +241,10 @@ export function TrajetChoisi() {
                     {s.color && <span className="w-1 flex-1 rounded-full" style={{ background: s.color }} />}
                   </span>
                   <div className={cn('flex flex-1 flex-col gap-1.5', s.color && 'pb-4')}>
-                    <span className="text-[15px] leading-none font-semibold">{s.place}</span>
+                    <span className="flex items-center gap-1.5 text-[15px] leading-none font-semibold">
+                      {s.place}
+                      {alerted.includes(s.place) && <BellRing className="size-4 text-primary" role="img" aria-label="Notification prévue" />}
+                    </span>
                     {s.walk && (
                       <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
                         <Footprints className="size-4" /> Marcher {s.walk.meters} m · {s.walk.minutes} min
@@ -262,6 +272,7 @@ export function TrajetChoisi() {
         </section>
       </div>
       <TabBar />
+      <TripAlertsDrawer open={alertsOpen} onOpenChange={setAlertsOpen} stops={stopsForAlerts} />
     </>
   )
 }
