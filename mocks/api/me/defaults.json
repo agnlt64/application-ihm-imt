@@ -1,0 +1,23 @@
+{
+  "pseudo": "Léa_44",
+  "favLines": ["C6", "C4"],
+  "favStops": ["chantrerie", "cirque"],
+  "wheel": ["karting", "bowling", "escape", "musee", "lu", "versailles", "laser", "cinema"],
+  "spinsLeft": 3,
+  "draws": [
+    { "activityId": "bowling", "status": "ajoutée", "at": "13:12" },
+    { "activityId": "karting", "status": "relancée", "at": "13:11" }
+  ],
+  "sortie": ["bowling"],
+  "activitySearches": ["Bowling", "Escape game", "Bar à jeux", "Musée d’arts"],
+  "issueFilters": ["Ligne bloquée", "Comportement dangereux", "Accident", "Obstacle"],
+  "activityFilters": ["Activités en groupe", "Activités sportives", "Inclure les activités déjà faites"],
+  "maxDistance": 4.5,
+  "history": [
+    { "id": "h1", "kind": "trajet", "title": "Ma position → IMT Atlantique", "sub": "Trajet · C6 › T2 · 47 min", "day": "Aujourd’hui", "time": "10:55" },
+    { "id": "h2", "kind": "sortie", "title": "Sortie : Bowling", "sub": "Composée avec la roue · 1 étape", "day": "Aujourd’hui", "time": "13:12" },
+    { "id": "h3", "kind": "signalement", "title": "Retard signalé · T1 Commerce", "sub": "Signalement · confirmé par 4 usagers", "day": "Hier", "time": "18:20" },
+    { "id": "h4", "kind": "trajet", "title": "Gare de Nantes → Maison", "sub": "Trajet · T1 · 22 min", "day": "Hier", "time": "17:48" },
+    { "id": "h5", "kind": "activité", "title": "Escape game", "sub": "Activité · 12 rue Malicieuse", "day": "Samedi 7 déc.", "time": "15:00" }
+  ]
+}

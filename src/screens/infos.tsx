@@ -6,15 +6,22 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { LineChip, Row, Screen, TopBar, bigButton } from '@/components/app/kit'
-import { ISSUE_GROUPS, ISSUE_TYPES, LINES, type IssueType } from '@/data'
+import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
+import { api } from '@/api/client'
+import { useData } from '@/api/data-provider'
+import { useQuery } from '@/api/use-query'
+import type { IssueType } from '@/api/types'
 import { cn } from '@/lib/utils'
 
 /* D1 + D2 · Information sur les lignes, avec filtre des signalements */
 export function Infos() {
   const navigate = useNavigate()
   const { issueFilters, setIssueFilters } = useStore()
-  const [open, setOpen] = useState<Record<string, boolean>>({ 'Problèmes sur mes favoris': true, 'Problèmes Tramway': true })
+  const { issueTypes } = useData()
+  const groups = useQuery('issues', api.issues)
+  // ouverture choisie par l'utilisateur ; sinon, celle proposée par l'API
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const [filterOpen, setFilterOpen] = useState(false)
   const [draft, setDraft] = useState<IssueType[]>(issueFilters)
 
@@ -34,17 +41,19 @@ export function Infos() {
         <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary">{issueFilters.length}</span>
       </button>
 
-      {ISSUE_GROUPS.map((g, i) => {
+      <QueryState queries={[groups]} />
+      {groups.data?.map((g, i) => {
         const items = g.issues.filter((x) => issueFilters.includes(x.type))
         const count = g.total ?? items.length
-        const isOpen = open[g.title] && items.length > 0
+        const expanded = open[g.title] ?? g.defaultOpen
+        const isOpen = expanded && items.length > 0
         return (
           <BlurFade key={g.title} delay={i * 0.05}>
             <section className="rounded-2xl border bg-card px-4">
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpen((o) => ({ ...o, [g.title]: !o[g.title] }))}
+                onClick={() => setOpen((o) => ({ ...o, [g.title]: !expanded }))}
                 className="flex w-full items-center gap-2 py-3.5 text-left"
               >
                 <span className="flex-1 text-[15px] font-semibold">{g.title}</span>
@@ -70,7 +79,7 @@ export function Infos() {
             <DialogDescription>Choisissez les types qui vous concernent</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col">
-            {ISSUE_TYPES.map((t) => (
+            {issueTypes.map((t) => (
               <label key={t} className="flex items-center gap-3 py-2.5 text-[15px]">
                 <Checkbox
                   className="size-5"
@@ -100,8 +109,18 @@ export function Infos() {
 export function InfoDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const issue = ISSUE_GROUPS.flatMap((g) => g.issues).find((x) => x.id === id) ?? ISSUE_GROUPS[0].issues[0]
-  const line = LINES[issue.line]
+  const { lineByCode } = useData()
+  const groups = useQuery('issues', api.issues)
+  const all = groups.data?.flatMap((g) => g.issues) ?? []
+  const issue = all.find((x) => x.id === id) ?? all[0]
+  if (!issue)
+    return (
+      <Screen>
+        <TopBar title="Information" />
+        <QueryState queries={[groups]} />
+      </Screen>
+    )
+  const line = lineByCode(issue.line)
   return (
     <Screen>
       <TopBar title={`Ligne ${issue.line} · ${issue.type === 'Ligne bloquée' ? 'déviée' : issue.type.toLowerCase()}`} sub={line?.name} />

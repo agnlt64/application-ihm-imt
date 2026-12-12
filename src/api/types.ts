@@ -1,0 +1,150 @@
+// Contrat des réponses de l'API. Les mocks (mocks/api/*.json) respectent ces types.
+
+export type Mode = 'bus' | 'tram' | 'velo'
+
+export type Line = {
+  code: string
+  mode: Mode
+  color: string
+  name: string
+}
+
+export type Stop = {
+  id: string
+  name: string
+  lines: string[]
+  distance: string
+  walkMinutes: number
+  directions: { label: string; line: string; times: number[] }[]
+  lastDeparture: string
+  problem?: string
+}
+
+export type NearbyLine = { line: string; stop: string; stopId: string; distance: string }
+
+export type IssueType = string
+
+export type Issue = {
+  id: string
+  line: string
+  title: string
+  summary: string
+  type: IssueType
+  cause?: string
+  info?: string
+  impactedStop?: string
+  until?: string
+  reports?: number
+}
+
+export type IssueGroup = { title: string; defaultOpen: boolean; issues: Issue[]; total?: number }
+
+export type Category = string
+export type CategoryStyle = { name: Category; fg: string; bg: string }
+
+export type ActivityIcon = 'bowling' | 'key' | 'flag' | 'museum' | 'target' | 'snow' | 'wine' | 'trees' | 'film'
+
+export type Activity = {
+  id: string
+  name: string
+  shortName: string
+  category: Category
+  address: string
+  distanceKm: number
+  travel: string
+  icon: ActivityIcon
+  tags: string[]
+}
+
+export type Itinerary = {
+  id: string
+  duration: number
+  depart: string
+  arrive: string
+  segments: string[]
+  note: string
+}
+
+export type Itineraries = {
+  transit: Itinerary[]
+  walk: { duration: number; distanceKm: number; co2Grams: number }
+}
+
+export type TripStep = {
+  time: string
+  place: string
+  walk?: { meters: number; minutes: number }
+  line?: string
+  direction?: string
+  departures?: string[]
+}
+
+export type Trip = {
+  from: string
+  to: string
+  duration: number
+  depart: string
+  arrive: string
+  segments: string[]
+  steps: TripStep[]
+}
+
+export type RecentTrip = { id: string; from: string; to: string; segments: string[]; duration: number }
+
+export type SavedPlace = { id: string; kind: 'home' | 'school' | 'work' | 'other'; label: string; address: string; duration: number }
+
+export type Place = { title: string; sub: string }
+
+export type ReportType = { id: string; label: string }
+export type ReportLine = { group: string; line: string; direction: string }
+
+export type LeaderboardEntry = { rank: number; name: string; kg: number; me?: boolean }
+export type Leaderboard = { scope: string; entries: LeaderboardEntry[] }
+
+export type UserStats = {
+  co2Kg: number
+  level: { name: string; next: string; progress: number; remainingKg: number }
+  ranking: { city: string; position: number; topPercent: number }
+  evolution: {
+    points: { date: string; kg: number }[]
+    milestone?: { label: string; date: string }
+  }
+}
+
+export type DrawStatus = 'ajoutée' | 'relancée' | 'proposée'
+export type Draw = { activityId: string; status: DrawStatus; at: string }
+export type HistoryKind = 'trajet' | 'sortie' | 'activité' | 'signalement'
+export type HistoryItem = { id: string; kind: HistoryKind; title: string; sub: string; day: string; time: string }
+
+/** Profil par défaut d'un nouvel utilisateur (avant toute personnalisation sur l'appareil). */
+export type UserDefaults = {
+  pseudo: string
+  favLines: string[]
+  favStops: string[]
+  wheel: string[]
+  spinsLeft: number
+  draws: Draw[]
+  sortie: string[]
+  activitySearches: string[]
+  issueFilters: IssueType[]
+  activityFilters: string[]
+  maxDistance: number
+  history: HistoryItem[]
+}
+
+export type AppConfig = {
+  dailySpins: number
+  wheel: { min: number; max: number }
+  activityDistance: { min: number; max: number; step: number }
+  outing: {
+    departure: string
+    start: string
+    firstLeg: { line: string; minutes: number }
+    walkBetweenMinutes: number
+    gapMinutes: number
+    returnMinutes: number
+    defaultDurationMinutes: number
+    durationByCategory: Record<Category, number>
+    co2PerTripKg: number
+  }
+}

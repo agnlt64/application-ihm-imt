@@ -1,0 +1,11 @@
+[
+  { "id": "bowling", "name": "Bowling de la Chantrerie", "shortName": "Bowling", "category": "Loisirs", "address": "198 avenue des Beaux-Arbres", "distanceKm": 2.4, "travel": "18 min en bus", "icon": "bowling", "tags": ["groupe", "sport"] },
+  { "id": "musee", "name": "Musée d’arts", "shortName": "Musée", "category": "Culture", "address": "10 rue Georges Clemenceau", "distanceKm": 3.9, "travel": "22 min en tram", "icon": "museum", "tags": ["culture"] },
+  { "id": "escape", "name": "Escape game", "shortName": "Escape game", "category": "Loisirs", "address": "12 rue Malicieuse", "distanceKm": 1.5, "travel": "11 min en bus", "icon": "key", "tags": ["groupe"] },
+  { "id": "lu", "name": "Le Lieu Unique", "shortName": "Bar", "category": "Bars", "address": "Quai Ferdinand-Favre", "distanceKm": 2.9, "travel": "16 min en tram", "icon": "wine", "tags": ["bars"] },
+  { "id": "versailles", "name": "Île de Versailles", "shortName": "Balade", "category": "Balade", "address": "Quai de Versailles", "distanceKm": 3.4, "travel": "20 min en tram", "icon": "trees", "tags": ["balade"] },
+  { "id": "karting", "name": "Karting", "shortName": "Karting", "category": "Sport", "address": "46 rue des Femmes", "distanceKm": 3.2, "travel": "19 min en bus", "icon": "flag", "tags": ["sport", "groupe"] },
+  { "id": "laser", "name": "Laser game", "shortName": "Laser game", "category": "Loisirs", "address": "5 rue de la Garde", "distanceKm": 4.2, "travel": "24 min en bus", "icon": "target", "tags": ["groupe", "sport"] },
+  { "id": "patinoire", "name": "Patinoire", "shortName": "Patinoire", "category": "Sport", "address": "Boulevard du Petit Port", "distanceKm": 4.5, "travel": "25 min en tram", "icon": "snow", "tags": ["sport"] },
+  { "id": "cinema", "name": "Cinéma Katorza", "shortName": "Cinéma", "category": "Culture", "address": "3 rue Corneille", "distanceKm": 3.6, "travel": "21 min en tram", "icon": "film", "tags": ["culture"] }
+]

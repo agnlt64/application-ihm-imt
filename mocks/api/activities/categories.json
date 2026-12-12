@@ -1,0 +1,7 @@
+[
+  { "name": "Loisirs", "fg": "#2448C9", "bg": "#E8EDFC" },
+  { "name": "Sport", "fg": "#0E7C66", "bg": "#DDF3EC" },
+  { "name": "Culture", "fg": "#7A3FC4", "bg": "#EFE7FA" },
+  { "name": "Bars", "fg": "#B54708", "bg": "#FDEBD8" },
+  { "name": "Balade", "fg": "#1B8A3A", "bg": "#E3F6EA" }
+]

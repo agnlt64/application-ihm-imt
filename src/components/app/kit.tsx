@@ -23,7 +23,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { CATEGORY_STYLE, LINES, type ActivityIcon, type Category } from '@/data'
+import { useData } from '@/api/data-provider'
+import type { ActivityIcon, Category } from '@/api/types'
 
 /* ------------------------------------------------------------------ */
 /* Cadre de l'application                                              */
@@ -189,7 +190,7 @@ export function IconBubble({ icon: Icon, className, size = 'md' }: { icon: Lucid
 /* ------------------------------------------------------------------ */
 
 export function LineBadge({ code, className }: { code: string; className?: string }) {
-  const line = LINES[code]
+  const line = useData().lineByCode(code)
   return (
     <span
       className={cn('inline-flex h-6 min-w-8 items-center justify-center rounded-md px-2 text-[13px] font-semibold text-white', className)}
@@ -203,7 +204,7 @@ export function LineBadge({ code, className }: { code: string; className?: strin
 const MODE_ICON = { bus: Bus, tram: TramFront, velo: Bike }
 
 export function LineChip({ code }: { code: string }) {
-  const Icon = MODE_ICON[LINES[code]?.mode ?? 'bus']
+  const Icon = MODE_ICON[useData().lineByCode(code)?.mode ?? 'bus']
   return (
     <span className="inline-flex items-center gap-1">
       <Icon className="size-[18px] text-muted-foreground" aria-hidden />
@@ -242,8 +243,8 @@ export const ACTIVITY_ICON: Record<ActivityIcon, LucideIcon> = {
 }
 
 export function CategoryTile({ category, icon, size = 36, round }: { category: Category; icon: ActivityIcon; size?: number; round?: boolean }) {
-  const Icon = ACTIVITY_ICON[icon]
-  const s = CATEGORY_STYLE[category]
+  const Icon = ACTIVITY_ICON[icon] ?? CircleDot
+  const s = useData().categoryStyle(category)
   return (
     <span
       className={cn('grid shrink-0 place-items-center', round ? 'rounded-full' : 'rounded-[10px]')}
@@ -255,7 +256,7 @@ export function CategoryTile({ category, icon, size = 36, round }: { category: C
 }
 
 export function CategoryTag({ category }: { category: Category }) {
-  const s = CATEGORY_STYLE[category]
+  const s = useData().categoryStyle(category)
   return (
     <span className="rounded-md px-1.5 py-0.5 text-[11px] font-medium" style={{ background: s.bg, color: s.fg }}>
       {category}

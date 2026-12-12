@@ -1,0 +1,11 @@
+[
+  { "code": "T1", "mode": "tram", "color": "#1B8A3A", "name": "François Mitterrand ↔ Ranzay" },
+  { "code": "T2", "mode": "tram", "color": "#D7263D", "name": "Orvault Grand Val ↔ Beaujoire" },
+  { "code": "T3", "mode": "tram", "color": "#1D5FBF", "name": "Marcel Paul ↔ Neustrie" },
+  { "code": "C4", "mode": "bus", "color": "#B54708", "name": "Gare Sud ↔ Ranzay" },
+  { "code": "C6", "mode": "bus", "color": "#1B8A3A", "name": "Hermeland ↔ Chantrerie" },
+  { "code": "C9", "mode": "bus", "color": "#7A3FC4", "name": "Beaujoire ↔ Bouguenais" },
+  { "code": "75", "mode": "bus", "color": "#475467", "name": "Chantrerie ↔ Carquefou" },
+  { "code": "V1", "mode": "velo", "color": "#0E7490", "name": "Station Bicloo Commerce" },
+  { "code": "V2", "mode": "velo", "color": "#0E7490", "name": "Station Bicloo Chantrerie" }
+]

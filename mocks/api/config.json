@@ -1,0 +1,16 @@
+{
+  "dailySpins": 5,
+  "wheel": { "min": 2, "max": 12 },
+  "activityDistance": { "min": 1, "max": 25, "step": 0.5 },
+  "outing": {
+    "departure": "13:40",
+    "start": "14:00",
+    "firstLeg": { "line": "C6", "minutes": 12 },
+    "walkBetweenMinutes": 8,
+    "gapMinutes": 15,
+    "returnMinutes": 20,
+    "defaultDurationMinutes": 90,
+    "durationByCategory": { "Balade": 60 },
+    "co2PerTripKg": 0.9
+  }
+}

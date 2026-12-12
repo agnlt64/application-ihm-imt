@@ -1,0 +1,16 @@
+{
+  "co2Kg": 200,
+  "level": { "name": "Platine II", "next": "Platine I", "progress": 65, "remainingKg": 40 },
+  "ranking": { "city": "Nantes", "position": 357, "topPercent": 3 },
+  "evolution": {
+    "points": [
+      { "date": "2026-01-01", "kg": 12 },
+      { "date": "2026-01-20", "kg": 45 },
+      { "date": "2026-02-05", "kg": 70 },
+      { "date": "2026-02-27", "kg": 115 },
+      { "date": "2026-03-15", "kg": 150 },
+      { "date": "2026-04-01", "kg": 200 }
+    ],
+    "milestone": { "label": "Argent II", "date": "2026-02-27" }
+  }
+}

@@ -1,0 +1,4 @@
+[
+  { "id": "home", "kind": "home", "label": "Maison", "address": "12 rue des Olivettes", "duration": 18 },
+  { "id": "school", "kind": "school", "label": "École", "address": "IMT Atlantique", "duration": 24 }
+]

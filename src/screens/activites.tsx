@@ -13,23 +13,37 @@ import { BorderBeam } from '@/components/ui/border-beam'
 import { ShimmerButton } from '@/components/ui/shimmer-button'
 import { PulsatingButton } from '@/components/ui/pulsating-button'
 import { CategoryTag, CategoryTile, ChipButton, LineBadge, ListCard, RoundButton, Row, Screen, SectionTitle, TopBar, bigButton } from '@/components/app/kit'
-import { Wheel, shortName, targetRotation } from '@/components/app/wheel'
-import { ACTIVITIES, CATEGORY_STYLE, DAILY_SPINS, FILTER_OPTIONS, type Activity, type Category } from '@/data'
+import { Wheel, targetRotation, useShortName } from '@/components/app/wheel'
+import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
+import { api } from '@/api/client'
+import { useData } from '@/api/data-provider'
+import { useQuery } from '@/api/use-query'
+import type { Activity, Category } from '@/api/types'
 import { cn } from '@/lib/utils'
 
-const byId = (id: string) => ACTIVITIES.find((a) => a.id === id)!
 const km = (n: number) => `${n.toLocaleString('fr-FR')} km`
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+/** Accès à une activité par son id (les ids viennent de l'état local, issu de l'API). */
+function useActivity() {
+  const { activityById } = useData()
+  return (id: string) => activityById(id)!
+}
 
 function SpinsLeft({ left, onClick }: { left: number; onClick?: () => void }) {
+  const { dailySpins } = useData().config
   return (
     <button type="button" onClick={onClick} className="mx-auto flex items-center gap-2 text-[13px] font-semibold text-muted-foreground">
       <span className="flex gap-1" aria-hidden>
-        {Array.from({ length: DAILY_SPINS }, (_, i) => (
+        {Array.from({ length: dailySpins }, (_, i) => (
           <span key={i} className={cn('size-2 rounded-full', i < left ? 'bg-primary' : 'bg-border')} />
         ))}
       </span>
-      {left > 0 ? `${left} tirage${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''} sur ${DAILY_SPINS} aujourd’hui` : '0 tirage restant aujourd’hui'}
+      {left > 0 ? `${left} tirage${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''} sur ${dailySpins} aujourd’hui` : '0 tirage restant aujourd’hui'}
     </button>
   )
 }
@@ -38,11 +52,14 @@ function SpinsLeft({ left, onClick }: { left: number; onClick?: () => void }) {
 export function Activites() {
   const navigate = useNavigate()
   const { spinsLeft, activityFilters, maxDistance, setActivityFilters, addHistory } = useStore()
+  const { activities, categories, categoryStyle, config } = useData()
+  const filterOptions = useQuery('activities/filters', api.activityFilters)
+  const range = config.activityDistance
   const [cat, setCat] = useState<Category | 'Toutes'>('Toutes')
   const [filterOpen, setFilterOpen] = useState(false)
   const [draft, setDraft] = useState({ filters: activityFilters, distance: maxDistance })
 
-  const list = ACTIVITIES.filter((a) => (cat === 'Toutes' || a.category === cat) && a.distanceKm <= Math.max(maxDistance, 1))
+  const list = activities.filter((a) => (cat === 'Toutes' || a.category === cat) && a.distanceKm <= Math.max(maxDistance, range.min))
   const near = [...list].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 4)
 
   const go = (a: Activity) => {
@@ -86,7 +103,7 @@ export function Activites() {
         >
           <Funnel className="size-4" />
         </RoundButton>
-        {(['Toutes', ...Object.keys(CATEGORY_STYLE)] as (Category | 'Toutes')[]).map((c) => (
+        {(['Toutes', ...categories.map((c) => c.name)] as (Category | 'Toutes')[]).map((c) => (
           <ChipButton key={c} selected={cat === c} onClick={() => setCat(c)}>
             {c}
           </ChipButton>
@@ -96,7 +113,7 @@ export function Activites() {
       <SectionTitle action={<span className="text-[13px] font-semibold text-primary">{list.length} activités</span>}>Près de vous</SectionTitle>
       <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5">
         {near.map((a, i) => {
-          const s = CATEGORY_STYLE[a.category]
+          const s = categoryStyle(a.category)
           return (
             <BlurFade key={a.id} delay={i * 0.06} direction="left" className="snap-start">
               <button type="button" onClick={() => go(a)} className="flex w-[210px] flex-col overflow-hidden rounded-2xl border bg-card text-left active:scale-[0.98]">
@@ -138,7 +155,8 @@ export function Activites() {
             <DrawerDescription>Les propositions et la roue en tiennent compte.</DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col px-5 pb-[max(env(safe-area-inset-bottom),20px)]">
-            {FILTER_OPTIONS.map((f) => (
+            <QueryState queries={[filterOptions]} />
+            {filterOptions.data?.map((f) => (
               <label key={f} className="flex items-center gap-3 py-2 text-[15px]">
                 <Checkbox className="size-5" checked={draft.filters.includes(f)} onCheckedChange={(c) => setDraft((d) => ({ ...d, filters: c ? [...d.filters, f] : d.filters.filter((x) => x !== f) }))} />
                 {f}
@@ -148,11 +166,11 @@ export function Activites() {
               <span className="text-muted-foreground">Distance maximale</span>
               <span className="text-primary">{km(draft.distance)}</span>
             </div>
-            <Slider className="my-4" min={1} max={25} step={0.5} value={[draft.distance]} onValueChange={([v]) => setDraft((d) => ({ ...d, distance: v }))} aria-label="Distance maximale" />
+            <Slider className="my-4" min={range.min} max={range.max} step={range.step} value={[draft.distance]} onValueChange={([v]) => setDraft((d) => ({ ...d, distance: v }))} aria-label="Distance maximale" />
             <div className="mb-4 flex justify-between text-[11px] text-muted-foreground">
-              <span>1 km</span>
-              <span>pas de 0,5 km</span>
-              <span>25 km</span>
+              <span>{km(range.min)}</span>
+              <span>pas de {km(range.step)}</span>
+              <span>{km(range.max)}</span>
             </div>
             <Button
               className={bigButton}
@@ -174,9 +192,10 @@ export function Activites() {
 export function RechercheActivite() {
   const navigate = useNavigate()
   const { activitySearches, rememberSearch, forgetSearch, addHistory } = useStore()
+  const { activities, categories } = useData()
   const [q, setQ] = useState('')
   const results = q.trim()
-    ? ACTIVITIES.filter((a) => `${a.name} ${a.category} ${a.address} ${a.tags.join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()))
+    ? activities.filter((a) => `${a.name} ${a.category} ${a.address} ${a.tags.join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()))
     : []
   const open = (a: Activity) => {
     rememberSearch(q.trim() || a.name)
@@ -269,9 +288,9 @@ export function RechercheActivite() {
           )}
           <SectionTitle>Catégories</SectionTitle>
           <div className="flex flex-wrap gap-2">
-            {(Object.keys(CATEGORY_STYLE) as Category[]).map((c) => (
-              <button key={c} type="button" onClick={() => setQ(c)} className="rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: CATEGORY_STYLE[c].bg, color: CATEGORY_STYLE[c].fg }}>
-                {c}
+            {categories.map((c) => (
+              <button key={c.name} type="button" onClick={() => setQ(c.name)} className="rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: c.bg, color: c.fg }}>
+                {c.name}
               </button>
             ))}
           </div>
@@ -286,6 +305,9 @@ export function RechercheActivite() {
 export function Roue() {
   const navigate = useNavigate()
   const { wheel, spinsLeft, draws, sortie, spin, resolveDraw, addToSortie } = useStore()
+  const { dailySpins } = useData().config
+  const byId = useActivity()
+  const shortName = useShortName()
   const [rotation, setRotation] = useState(0)
   const [spinning, setSpinning] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
@@ -440,7 +462,7 @@ export function Roue() {
             </span>
             <DialogTitle className="text-[17px]">Plus de tirages pour aujourd’hui</DialogTitle>
             <DialogDescription className="text-[13px]">
-              Vous avez utilisé vos {DAILY_SPINS} tirages. Ils reviennent demain à 6 h. En attendant, reprenez un de vos derniers tirages :
+              Vous avez utilisé vos {dailySpins} tirages. Ils reviennent demain à 6 h. En attendant, reprenez un de vos derniers tirages :
             </DialogDescription>
             <div className="flex w-full flex-col gap-2">
               {recentForLimit.map((id) => (
@@ -473,19 +495,21 @@ export function Roue() {
 export function MaSortie() {
   const navigate = useNavigate()
   const { sortie, removeFromSortie, launchSortie } = useStore()
+  const { outing } = useData().config
+  const byId = useActivity()
   const steps = sortie.map(byId)
-  const start = 14 * 60
+  const start = toMinutes(outing.start)
   const slots = useMemo(() => {
     let t = start
     return steps.map((a, i) => {
-      if (i > 0) t += 15
+      if (i > 0) t += outing.gapMinutes
       const from = t
-      t += a.category === 'Balade' ? 60 : 90
+      t += outing.durationByCategory[a.category] ?? outing.defaultDurationMinutes
       return { from, to: t }
     })
-  }, [steps, start])
+  }, [steps, start, outing])
   const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-  const total = slots.length ? slots[slots.length - 1].to - start + 20 : 0
+  const total = slots.length ? slots[slots.length - 1].to - start + outing.returnMinutes : 0
 
   return (
     <Screen>
@@ -493,7 +517,7 @@ export function MaSortie() {
       {steps.length > 0 && (
         <div className="rounded-2xl border bg-card px-4 py-2">
           <div className="flex items-center gap-3 py-2">
-            <span className="w-10 text-[13px] font-semibold">13:40</span>
+            <span className="w-10 text-[13px] font-semibold">{outing.departure}</span>
             <span className="grid size-9 place-items-center rounded-full bg-secondary">
               <span className="size-2.5 rounded-full bg-primary" />
             </span>
@@ -505,11 +529,11 @@ export function MaSortie() {
                 <span className="h-5 w-[3px] rounded-full bg-border" />
                 {i === 0 ? (
                   <>
-                    <Bus className="size-4" /> <LineBadge code="C6" /> 12 min
+                    <Bus className="size-4" /> <LineBadge code={outing.firstLeg.line} /> {outing.firstLeg.minutes} min
                   </>
                 ) : (
                   <>
-                    <Footprints className="size-4" /> 8 min à pied
+                    <Footprints className="size-4" /> {outing.walkBetweenMinutes} min à pied
                   </>
                 )}
               </div>
@@ -537,7 +561,7 @@ export function MaSortie() {
       {steps.length > 0 && (
         <>
           <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3.5 py-2.5 text-[13px] font-semibold text-success">
-            <Leaf className="size-[18px]" /> {steps.length} trajet{steps.length > 1 ? 's' : ''} en transport : environ {(steps.length * 0.9).toLocaleString('fr-FR')} kg de CO₂ économisé
+            <Leaf className="size-[18px]" /> {steps.length} trajet{steps.length > 1 ? 's' : ''} en transport : environ {(steps.length * outing.co2PerTripKg).toLocaleString('fr-FR')} kg de CO₂ économisé
           </div>
           <PulsatingButton
             pulseColor="#2448C9"
@@ -559,19 +583,23 @@ export function MaSortie() {
 export function ModifierRoue() {
   const navigate = useNavigate()
   const { wheel, setWheel } = useStore()
+  const { activities, config } = useData()
+  const limits = config.wheel
+  const byId = useActivity()
+  const shortName = useShortName()
   const [ids, setIds] = useState(wheel)
   const [q, setQ] = useState('')
-  const available = ACTIVITIES.filter((a) => !ids.includes(a.id))
+  const available = activities.filter((a) => !ids.includes(a.id))
   const matches = q.trim() ? available.filter((a) => a.name.toLowerCase().includes(q.toLowerCase())) : []
   const add = (id: string) => {
-    if (ids.length >= 12) return toast.error('12 activités maximum dans la roue')
+    if (ids.length >= limits.max) return toast.error(`${limits.max} activités maximum dans la roue`)
     setIds((x) => [...x, id])
     setQ('')
   }
 
   return (
     <Screen>
-      <TopBar title="Modifier la roue" sub={`${ids.length} activités · de 2 à 12 possibles`} />
+      <TopBar title="Modifier la roue" sub={`${ids.length} activités · de ${limits.min} à ${limits.max} possibles`} />
       <div className="relative">
         <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5">
           <Search className="size-5 text-muted-foreground" />
@@ -609,7 +637,7 @@ export function ModifierRoue() {
               }
               title={shortName(id)}
               trailing={
-                <button type="button" disabled={ids.length <= 2} aria-label={`Retirer ${shortName(id)} de la roue`} onClick={() => setIds((x) => x.filter((y) => y !== id))} className="disabled:opacity-30">
+                <button type="button" disabled={ids.length <= limits.min} aria-label={`Retirer ${shortName(id)} de la roue`} onClick={() => setIds((x) => x.filter((y) => y !== id))} className="disabled:opacity-30">
                   <CircleMinus className="size-[22px] text-destructive" />
                 </button>
               }
