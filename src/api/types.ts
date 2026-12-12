@@ -63,6 +63,8 @@ export type Itinerary = {
   arrive: string
   segments: string[]
   note: string
+  /** Émissions estimées du trajet, en grammes de CO₂. */
+  co2Grams: number
 }
 
 export type Itineraries = {

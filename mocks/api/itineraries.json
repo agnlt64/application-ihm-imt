@@ -1,8 +1,8 @@
 {
   "transit": [
-    { "id": "it1", "duration": 47, "depart": "10:55", "arrive": "11:42", "segments": ["C6", "T2"], "note": "Départ 10:58 · Commerce · 3 min à pied" },
-    { "id": "it2", "duration": 52, "depart": "11:01", "arrive": "11:53", "segments": ["C6", "T2"], "note": "Départ 11:04 · Commerce · 3 min à pied" },
-    { "id": "it3", "duration": 58, "depart": "11:05", "arrive": "12:03", "segments": ["C4", "T2"], "note": "Départ 11:09 · Place du Cirque · 6 min à pied" }
+    { "id": "it1", "duration": 47, "depart": "10:55", "arrive": "11:42", "segments": ["C6", "T2"], "note": "Départ 10:58 · Commerce · 3 min à pied", "co2Grams": 420 },
+    { "id": "it2", "duration": 52, "depart": "11:01", "arrive": "11:53", "segments": ["C6", "T2"], "note": "Départ 11:04 · Commerce · 3 min à pied", "co2Grams": 430 },
+    { "id": "it3", "duration": 58, "depart": "11:05", "arrive": "12:03", "segments": ["C4", "T2"], "note": "Départ 11:09 · Place du Cirque · 6 min à pied", "co2Grams": 310 }
   ],
   "walk": { "duration": 65, "distanceKm": 5.2, "co2Grams": 0 }
 }

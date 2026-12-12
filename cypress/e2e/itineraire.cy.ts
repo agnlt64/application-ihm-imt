@@ -1,4 +1,7 @@
-import type { Itineraries, Place, Trip } from '../../src/api/types'
+import type { Itineraries, Itinerary, Place, Trip } from '../../src/api/types'
+
+const byMin = (list: Itinerary[], key: (it: Itinerary) => number) => list.reduce((best, it) => (key(it) < key(best) ? it : best))
+const gramsFr = (g: number) => g.toLocaleString('fr-FR')
 
 describe('Itinéraires', () => {
   it('propose l’historique, filtre à la saisie et lance la recherche', () => {
@@ -18,15 +21,49 @@ describe('Itinéraires', () => {
   })
 
   it('affiche les trajets en transport et à pied renvoyés par l’API', () => {
-    cy.fixture<Itineraries>('itineraries').then(({ transit, walk }) => {
+    cy.fixture<Itineraries>('itineraries').then(({ transit }) => {
       cy.visitApp('/itineraire/resultats?to=Commerce')
       transit.forEach((it) => {
         cy.contains('button', it.note).should('contain', `${it.duration} min`).and('contain', `${it.depart} → ${it.arrive}`)
       })
-      cy.contains('button', transit[0].note).should('contain', 'Recommandé')
+    })
+  })
 
+  it('affiche le CO₂ de chaque trajet et distingue le plus rapide et le moins émetteur', () => {
+    cy.fixture<Itineraries>('itineraries').then(({ transit }) => {
+      const fastest = byMin(transit, (it) => it.duration)
+      const greenest = byMin(transit, (it) => it.co2Grams)
+      // le jeu de données doit illustrer le cas où ce ne sont pas les mêmes trajets
+      expect(greenest.id, 'trajet le moins émetteur').not.to.eq(fastest.id)
+      cy.visitApp('/itineraire/resultats?to=Commerce')
+
+      transit.forEach((it) => cy.contains('button', it.note).should('contain', `${gramsFr(it.co2Grams)} g de CO₂`))
+      cy.contains('button', fastest.note).should('contain', 'Recommandé').and('not.contain', 'Moins de CO₂')
+      cy.contains('button', greenest.note).should('contain', 'Moins de CO₂').and('not.contain', 'Recommandé')
+      cy.contains('Recommandé').should('have.length', 1)
+      cy.contains('Moins de CO₂').should('have.length', 1)
+    })
+  })
+
+  it('cumule les deux mentions quand le plus rapide est aussi le moins émetteur', () => {
+    cy.fixture<Itineraries>('itineraries').then((data) => {
+      const fastest = byMin(data.transit, (it) => it.duration)
+      const transit = data.transit.map((it) => ({ ...it, co2Grams: it.id === fastest.id ? 1 : it.co2Grams }))
+      cy.intercept('GET', '/api/itineraries*', { body: { ...data, transit } })
+      cy.visitApp('/itineraire/resultats?to=Commerce')
+      cy.contains('button', fastest.note).should('contain', 'Recommandé').and('contain', 'Moins de CO₂')
+    })
+  })
+
+  it('à pied, affiche le CO₂ économisé par rapport au trajet le plus rapide', () => {
+    cy.fixture<Itineraries>('itineraries').then(({ transit, walk }) => {
+      const fastest = byMin(transit, (it) => it.duration)
+      cy.visitApp('/itineraire/resultats?to=Commerce')
       cy.contains('[role=tab]', 'À pied').click()
-      cy.contains(`${walk.distanceKm.toLocaleString('fr-FR')} km · ${walk.co2Grams} g de CO₂`)
+      cy.contains(`${walk.distanceKm.toLocaleString('fr-FR')} km`)
+      cy.contains(`${gramsFr(fastest.co2Grams - walk.co2Grams)} g de CO₂ économisés par rapport au trajet le plus rapide`)
+      // l'ancien affichage « 0 g de CO₂ » a disparu (nombre exact, pas « 420 g » qui le contient)
+      cy.contains(new RegExp(`(^|\\s)${walk.co2Grams} g de CO₂`)).should('not.exist')
     })
   })
 
