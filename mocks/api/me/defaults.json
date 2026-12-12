@@ -13,6 +13,7 @@
   "issueFilters": ["Ligne bloquée", "Comportement dangereux", "Accident", "Obstacle"],
   "activityFilters": ["Activités en groupe", "Activités sportives", "Inclure les activités déjà faites"],
   "maxDistance": 4.5,
+  "tripAlerts": { "enabled": false, "leadMinutes": 2 },
   "history": [
     { "id": "h1", "kind": "trajet", "title": "Ma position → IMT Atlantique", "sub": "Trajet · C6 › T2 · 47 min", "day": "Aujourd’hui", "time": "10:55" },
     { "id": "h2", "kind": "sortie", "title": "Sortie : Bowling", "sub": "Composée avec la roue · 1 étape", "day": "Aujourd’hui", "time": "13:12" },
