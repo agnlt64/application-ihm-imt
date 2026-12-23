@@ -7,6 +7,7 @@ import type {
   Itineraries,
   Leaderboard,
   Line,
+  LngLat,
   NearbyLine,
   Place,
   RecentTrip,
@@ -60,7 +61,8 @@ export const api = {
     if (to) q.set('to', to)
     return get<Itineraries>(`/itineraries?${q}`)
   },
-  currentTrip: () => get<Trip>('/trips/current'),
+  trip: (id: string) => get<Trip>(`/trips/${encodeURIComponent(id)}`),
+  currentTrip: () => get<{ id: string }>('/trips/current'),
   recentTrips: () => get<RecentTrip[]>('/trips/recent'),
   savedPlaces: () => get<SavedPlace[]>('/places/saved'),
   recentPlaces: () => get<Place[]>('/places/recent'),
@@ -69,5 +71,6 @@ export const api = {
   reportLines: () => get<ReportLine[]>('/reports/lines'),
   leaderboard: () => get<Leaderboard>('/leaderboard'),
   stats: () => get<UserStats>('/me/stats'),
+  position: () => get<{ position: LngLat }>('/me/position'),
   userDefaults: () => get<UserDefaults>('/me/defaults'),
 }

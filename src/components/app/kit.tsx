@@ -189,12 +189,30 @@ export function IconBubble({ icon: Icon, className, size = 'md' }: { icon: Lucid
 /* Lignes de transport                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Couleur de la marche, dans les étapes et sur la carte. */
+export const WALK_COLOR = '#667085'
+
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Texte blanc ou foncé, selon ce qui contraste le mieux avec la couleur officielle de la ligne. */
+function textOn(background: string) {
+  const l = luminance(background)
+  const dark = '#101828'
+  return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance(dark) + 0.05) ? '#FFFFFF' : dark
+}
+
 export function LineBadge({ code, className }: { code: string; className?: string }) {
-  const line = useData().lineByCode(code)
+  const background = useData().lineByCode(code)?.color ?? '#475467'
   return (
     <span
-      className={cn('inline-flex h-6 min-w-8 items-center justify-center rounded-md px-2 text-[13px] font-semibold text-white', className)}
-      style={{ background: line?.color ?? '#475467' }}
+      className={cn('inline-flex h-6 min-w-8 items-center justify-center rounded-md px-2 text-[13px] font-semibold', className)}
+      style={{ background, color: textOn(background) }}
     >
       {code}
     </span>

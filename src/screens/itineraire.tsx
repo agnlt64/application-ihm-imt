@@ -11,6 +11,7 @@ import { Callout, ListCard, RoundButton, Row, Screen, Segments, TopBar, bigButto
 import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
+import { hm } from '@/lib/format'
 import { useQuery } from '@/api/use-query'
 import { cn } from '@/lib/utils'
 
@@ -170,7 +171,6 @@ export function ItineraireSaisie() {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const hm = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${pad(minutes % 60)}`)
 const DAYS = ['Aujourd’hui', 'Demain', 'Après-demain']
 const co2 = (grams: number) => (grams < 1000 ? `${grams.toLocaleString('fr-FR')} g` : `${(grams / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`)
 /** Élément de `list` qui minimise `key` (le premier en cas d'égalité). */
@@ -203,9 +203,9 @@ export function ItineraireResultats() {
   }
   const label = when ? `${when.kind === 'depart' ? 'Départ' : 'Arrivée'} ${DAYS[when.day].toLowerCase()} à ${pad(when.h)}:${pad(when.m)}` : 'Maintenant'
 
-  const choose = (duration: number, segments: string[]) => {
+  const choose = (id: string, duration: number, segments: string[]) => {
     addHistory({ kind: 'trajet', title: `${from} → ${to}`, sub: `Trajet · ${segments.join(' › ')} · ${duration} min` })
-    navigate('/trajet')
+    navigate(`/trajet/${id}`)
   }
 
   // il faut au moins un point qui ne soit pas la position actuelle : sinon, retour à la saisie
@@ -253,7 +253,7 @@ export function ItineraireResultats() {
               <BlurFade key={it.id} delay={i * 0.06}>
                 <button
                   type="button"
-                  onClick={() => choose(it.duration, it.segments)}
+                  onClick={() => choose(it.id, it.duration, it.segments)}
                   className="relative flex w-full flex-col gap-2.5 overflow-hidden rounded-2xl border bg-card p-4 text-left active:scale-[0.99]"
                 >
                   {(isFastest || isGreenest) && (
@@ -285,7 +285,7 @@ export function ItineraireResultats() {
         </TabsContent>
         <TabsContent value="pied" className="mt-3">
           {walk && (
-            <button type="button" onClick={() => choose(walk.duration, ['à pied'])} className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
+            <button type="button" onClick={() => choose(walk.id, walk.duration, ['à pied'])} className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
               <Footprints className="size-6 text-primary" />
               <span className="flex-1">
                 <span className="block text-[17px] font-semibold">{hm(walk.duration)} à pied</span>

@@ -43,7 +43,7 @@ describe('Activités', () => {
     cy.visitApp('/activites/recherche')
     cy.get('input[placeholder="Rechercher une activité, un lieu…"]').type(target.name)
     cy.contains('button', target.name).should('contain', target.travel).click()
-    cy.location('pathname').should('eq', '/trajet')
+    cy.fixture<{ id: string }>('trips/current').then(({ id }) => cy.location('pathname').should('eq', `/trajet/${id}`))
   })
 
   it('tourne la roue et ajoute l’activité proposée à la sortie', function () {

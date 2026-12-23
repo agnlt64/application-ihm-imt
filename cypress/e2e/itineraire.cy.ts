@@ -1,7 +1,8 @@
 import type { Itineraries, Itinerary, Place, Trip } from '../../src/api/types'
 
 const byMin = (list: Itinerary[], key: (it: Itinerary) => number) => list.reduce((best, it) => (key(it) < key(best) ? it : best))
-const gramsFr = (g: number) => g.toLocaleString('fr-FR')
+// au-delà d'un kilo, l'app passe en kg
+const co2Fr = (g: number) => (g < 1000 ? `${g.toLocaleString('fr-FR')} g` : `${(g / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`)
 
 describe('Itinéraires', () => {
   it('propose l’historique, filtre à la saisie et lance la recherche', () => {
@@ -37,7 +38,7 @@ describe('Itinéraires', () => {
       expect(greenest.id, 'trajet le moins émetteur').not.to.eq(fastest.id)
       cy.visitApp('/itineraire/resultats?to=Commerce')
 
-      transit.forEach((it) => cy.contains('button', it.note).should('contain', `${gramsFr(it.co2Grams)} g de CO₂`))
+      transit.forEach((it) => cy.contains('button', it.note).should('contain', `${co2Fr(it.co2Grams)} de CO₂`))
       cy.contains('button', fastest.note).should('contain', 'Recommandé').and('not.contain', 'Moins de CO₂')
       cy.contains('button', greenest.note).should('contain', 'Moins de CO₂').and('not.contain', 'Recommandé')
       cy.contains('Recommandé').should('have.length', 1)
@@ -61,29 +62,56 @@ describe('Itinéraires', () => {
       cy.visitApp('/itineraire/resultats?to=Commerce')
       cy.contains('[role=tab]', 'À pied').click()
       cy.contains(`${walk.distanceKm.toLocaleString('fr-FR')} km`)
-      cy.contains(`${gramsFr(fastest.co2Grams - walk.co2Grams)} g de CO₂ économisés par rapport au trajet le plus rapide`)
+      cy.contains(`${co2Fr(fastest.co2Grams - walk.co2Grams)} de CO₂ économisés par rapport au trajet le plus rapide`)
       // l'ancien affichage « 0 g de CO₂ » a disparu (nombre exact, pas « 420 g » qui le contient)
       cy.contains(new RegExp(`(^|\\s)${walk.co2Grams} g de CO₂`)).should('not.exist')
     })
   })
 
-  it('choisir un trajet l’ajoute à l’historique et affiche ses étapes', () => {
+  it('chaque trajet proposé ouvre son propre détail, avec ses étapes', () => {
+    cy.fixture<Itineraries>('itineraries').then(({ transit }) => {
+      transit.forEach((it) => {
+        cy.visitApp('/itineraire/resultats?to=IMT Atlantique')
+        cy.contains('button', it.note).click()
+        cy.location('pathname').should('eq', `/trajet/${it.id}`)
+        cy.fixture<Trip>(`trips/${it.id}`).then((trip) => {
+          // le résumé et le détail doivent raconter le même trajet
+          expect({ duration: trip.duration, depart: trip.depart, arrive: trip.arrive, segments: trip.segments }).to.deep.eq({
+            duration: it.duration,
+            depart: it.depart,
+            arrive: it.arrive,
+            segments: it.segments,
+          })
+          cy.contains(`${trip.duration} min`)
+          cy.contains(`${trip.depart} → ${trip.arrive}`)
+          trip.steps.forEach((s) => {
+            // par son titre : « Beaujoire » figure aussi dans « vers Beaujoire »
+            const step = () => cy.get(`li [title="Voir ${s.place} sur la carte"]`).parent()
+            step().should('contain', s.time)
+            if (s.walk) step().should('contain', `Marcher ${s.walk.meters} m · ${s.walk.minutes} min`)
+            if (s.direction) step().should('contain', s.direction)
+            if (s.departures) step().should('contain', `Départ ${s.departures[0]}`)
+          })
+        })
+      })
+    })
+  })
+
+  it('le trajet à pied ouvre aussi son détail', () => {
+    cy.fixture<Itineraries>('itineraries').then(({ walk }) => {
+      cy.visitApp('/itineraire/resultats?to=IMT Atlantique')
+      cy.contains('[role=tab]', 'À pied').click()
+      cy.contains('[role=tabpanel] button', 'à pied').click()
+      cy.location('pathname').should('eq', `/trajet/${walk.id}`)
+      cy.contains('li', `Marcher ${walk.distanceKm.toLocaleString('fr-FR')} km`)
+    })
+  })
+
+  it('choisir un trajet l’ajoute à l’historique', () => {
     cy.fixture<Itineraries>('itineraries').then(({ transit }) => {
       cy.visitApp('/itineraire/resultats?to=Commerce')
       cy.contains('button', transit[0].note).click()
-      cy.location('pathname').should('eq', '/trajet')
-
-      cy.fixture<Trip>('trips/current').then((trip) => {
-        cy.contains(`${trip.duration} min`)
-        cy.contains(`${trip.depart} → ${trip.arrive}`)
-        trip.steps.forEach((s) => {
-          cy.contains('li', s.place).should('contain', s.time)
-          if (s.walk) cy.contains('li', s.place).should('contain', `Marcher ${s.walk.meters} m · ${s.walk.minutes} min`)
-          if (s.direction) cy.contains('li', s.place).should('contain', s.direction)
-          if (s.departures) cy.contains('li', s.place).should('contain', `Départ ${s.departures[0]}`)
-        })
-      })
-
+      cy.location('pathname').should('eq', `/trajet/${transit[0].id}`)
       cy.visit('/compte/historique')
       cy.contains(`Ma position → Commerce`).parent().should('contain', `${transit[0].duration} min`)
     })

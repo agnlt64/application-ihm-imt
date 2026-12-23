@@ -93,7 +93,7 @@ describe('Départ et arrivée', () => {
       const [place]: Place[] = this.history
       cy.visitApp(`/itineraire/resultats?from=${encodeURIComponent(place.title)}`)
       cy.get('[role=tabpanel] button').first().click()
-      cy.location('pathname').should('eq', '/trajet')
+      cy.location('pathname').should('match', /^\/trajet\/.+/)
       cy.visit('/compte/historique')
       cy.contains(`${place.title} → ${MY_POSITION}`)
     })
