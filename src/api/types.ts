@@ -58,6 +58,15 @@ export type Activity = {
   travel: string
   icon: ActivityIcon
   tags: string[]
+  /** Champs enrichis prêts pour le futur backend activities-service. */
+  description?: string
+  position?: LngLat
+  indoor?: boolean
+  free?: boolean
+  priceLabel?: string
+  openingHours?: string
+  durationMinutes?: number
+  co2SavedKg?: number
 }
 
 export type Itinerary = {

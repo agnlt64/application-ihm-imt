@@ -4,9 +4,9 @@ import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSou
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { LocateFixed, Minus, Plus, Route } from 'lucide-react'
-import { LineBadge, WALK_COLOR } from '@/components/app/kit'
+import { CategoryTile, LineBadge, WALK_COLOR } from '@/components/app/kit'
 import { useData } from '@/api/data-provider'
-import type { LngLat, Stop, Trip } from '@/api/types'
+import type { Activity, LngLat, Stop, Trip } from '@/api/types'
 import { cn } from '@/lib/utils'
 
 setWorkerUrl(workerUrl)
@@ -70,6 +70,9 @@ export type MapCanvasProps = {
   /** Arrêts cliquables. */
   stops?: Stop[]
   onStopClick?: (stop: Stop) => void
+  /** Activités cliquables (vue carte des activités). */
+  activities?: Activity[]
+  onActivityClick?: (activity: Activity) => void
   trip?: Trip
   /** Lieu à centrer ; un nouvel objet relance le centrage, même pour le même lieu. */
   focus?: { position: LngLat }
@@ -79,7 +82,7 @@ export type MapCanvasProps = {
   actions?: ReactNode
 }
 
-export default function MapCanvas({ label, position, stops = [], onStopClick, trip, focus, bottomInset, actions }: MapCanvasProps) {
+export default function MapCanvas({ label, position, stops = [], onStopClick, activities = [], onActivityClick, trip, focus, bottomInset, actions }: MapCanvasProps) {
   const { lineByCode } = useData()
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
@@ -208,6 +211,27 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, tr
       <div ref={container} className="absolute! inset-0" />
       {map && (
         <>
+          {activities.map((a) =>
+            a.position ? (
+              <MapMarker key={a.id} map={map} position={a.position}>
+                <button
+                  type="button"
+                  aria-label={`Voir l’activité ${a.name}`}
+                  onClick={() => onActivityClick?.(a)}
+                  className="group relative flex cursor-pointer flex-col items-center"
+                >
+                  <span className="rounded-xl border-2 border-white shadow-md transition-transform group-hover:scale-110">
+                    <CategoryTile category={a.category} icon={a.icon} size={30} />
+                  </span>
+                  {showLabels && (
+                    <span className="mt-1 rounded-md bg-white/95 px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap text-foreground shadow-sm">
+                      {a.shortName}
+                    </span>
+                  )}
+                </button>
+              </MapMarker>
+            ) : null,
+          )}
           {stops.map((s) => (
             <MapMarker key={s.id} map={map} position={s.position}>
               <button type="button" aria-label={`Voir les horaires de l’arrêt ${s.name}`} onClick={() => onStopClick?.(s)} className="group relative grid size-8 cursor-pointer place-items-center">
