@@ -1,0 +1,38 @@
+type Query {
+  "Valeurs proposées à un nouveau visiteur (sans jeton)."
+  defaults: ProfileDefaults!
+  "Profil de l'utilisateur connecté (jeton obligatoire)."
+  me: Profile!
+}
+
+type Mutation {
+  "Crée un profil anonyme et renvoie son jeton."
+  createProfile(pseudo: String!): AuthPayload!
+}
+
+type AuthPayload {
+  token: String!
+  profile: Profile!
+}
+
+type Profile {
+  id: ID!
+  pseudo: String!
+  favLines: [String!]!
+  favStops: [String!]!
+  issueFilters: [String!]!
+  tripAlerts: TripAlerts!
+}
+
+type ProfileDefaults {
+  pseudo: String!
+  favLines: [String!]!
+  favStops: [String!]!
+  issueFilters: [String!]!
+  tripAlerts: TripAlerts!
+}
+
+type TripAlerts {
+  enabled: Boolean!
+  leadMinutes: Int!
+}
