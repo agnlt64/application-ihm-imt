@@ -1,0 +1,6 @@
+[
+  { "group": "Votre trajet en cours", "line": "C6", "direction": "vers Chantrerie" },
+  { "group": "À proximité", "line": "T1", "direction": "vers Beaujoire" },
+  { "group": "À proximité", "line": "T2", "direction": "vers Orvault Grand Val" },
+  { "group": "Vos favoris", "line": "C4", "direction": "vers Greneraie" }
+]
