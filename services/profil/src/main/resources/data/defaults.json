@@ -1,0 +1,21 @@
+{
+  "pseudo": "Léa_44",
+  "favLines": [
+    "C6",
+    "C4"
+  ],
+  "favStops": [
+    "chantrerie",
+    "cirque"
+  ],
+  "issueFilters": [
+    "Ligne bloquée",
+    "Comportement dangereux",
+    "Accident",
+    "Obstacle"
+  ],
+  "tripAlerts": {
+    "enabled": false,
+    "leadMinutes": 2
+  }
+}
