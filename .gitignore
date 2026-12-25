@@ -27,3 +27,10 @@ dist-ssr
 cypress/screenshots
 cypress/videos
 cypress/downloads
+
+# Back
+.env
+__pycache__
+.pytest_cache
+.venv
+target

@@ -1,0 +1,16 @@
+{
+  "wheel": [
+    "karting",
+    "bowling",
+    "escape",
+    "musee",
+    "lu",
+    "versailles",
+    "laser",
+    "cinema"
+  ],
+  "spins_left": 3,
+  "outing": [
+    "bowling"
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  { "id": "retard", "label": "Retard" },
+  { "id": "accident", "label": "Accident" },
+  { "id": "bloquee", "label": "Ligne bloquée" },
+  { "id": "obstacle", "label": "Obstacle" },
+  { "id": "danger", "label": "Comportement dangereux" },
+  { "id": "affluence", "label": "Affluence" },
+  { "id": "panne", "label": "Panne" },
+  { "id": "proprete", "label": "Propreté" },
+  { "id": "autre", "label": "Autre" }
+]

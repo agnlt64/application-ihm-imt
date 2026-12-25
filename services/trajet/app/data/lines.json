@@ -1,0 +1,13 @@
+[
+  { "code": "T1", "mode": "tram", "color": "#007A45", "name": "François Mitterrand / Jamet ↔ Beaujoire / Babinière" },
+  { "code": "T2", "mode": "tram", "color": "#E53138", "name": "Orvault Grand Val ↔ Gare de Pont Rousseau" },
+  { "code": "T3", "mode": "tram", "color": "#0079BC", "name": "Marcel Paul ↔ Neustrie" },
+  { "code": "C1", "mode": "bus", "color": "#0BBBEF", "name": "Haluchère - Batignolles ↔ Gare de Chantenay" },
+  { "code": "C4", "mode": "bus", "color": "#76B82A", "name": "Greneraie ↔ Les Sorinières" },
+  { "code": "C6", "mode": "bus", "color": "#A877B2", "name": "Hermeland ↔ Chantrerie - Grandes Écoles" },
+  { "code": "C9", "mode": "bus", "color": "#F5B5D3", "name": "Pirmil ↔ Basse-Goulaine / Chalonges" },
+  { "code": "23", "mode": "bus", "color": "#0BBBEF", "name": "Haluchère - Batignolles ↔ Mendès France - Bellevue" },
+  { "code": "75", "mode": "bus", "color": "#E8B975", "name": "Facultés ↔ Charbonneau" },
+  { "code": "V1", "mode": "velo", "color": "#0E7490", "name": "Station Bicloo Commerce" },
+  { "code": "V2", "mode": "velo", "color": "#0E7490", "name": "Station Bicloo Chantrerie" }
+]
