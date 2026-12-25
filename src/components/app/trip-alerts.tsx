@@ -15,25 +15,21 @@ import { useStore } from '@/store'
 
 export type AlertStop = { place: string; kind: 'change' | 'arrival'; time: string; line?: string; direction?: string }
 
-/** Arrêts du trajet pour lesquels on peut être prévenu : chaque correspondance et l'arrêt final. */
+/** Arrêts du trajet pour lesquels on peut être prévenu : chaque correspondance et l'arrêt où l'on descend pour de bon. */
 export function alertStops(steps: TripStep[]): AlertStop[] {
   const stops: AlertStop[] = []
-  let boarded = false
   steps.forEach((s, i) => {
-    if (i === steps.length - 1) {
-      stops.push({ place: s.place, kind: 'arrival', time: s.time })
-    } else if (s.line) {
-      // monter dans une 2e ligne (ou plus) = correspondance
-      if (boarded) stops.push({ place: s.place, kind: 'change', time: s.time, line: s.line, direction: s.direction })
-      boarded = true
-    }
+    // on descend à l'étape qui suit une ligne ; si on y reprend une ligne, c'est une correspondance
+    if (!steps[i - 1]?.line) return
+    if (s.line) stops.push({ place: s.place, kind: 'change', time: s.time, line: s.line, direction: s.direction })
+    else stops.push({ place: s.place, kind: 'arrival', time: s.time })
   })
   return stops
 }
 
-/** Lieux pour lesquels une notification est prévue (aucun si désactivé). */
-export function alertedPlaces(alerts: TripAlerts, stops: AlertStop[]) {
-  if (!alerts.enabled) return []
+/** Lieux pour lesquels une notification est prévue (aucun si désactivé ou réglé pour un autre trajet). */
+export function alertedPlaces(alerts: TripAlerts, tripId: string, stops: AlertStop[]) {
+  if (!alerts.enabled || alerts.tripId !== tripId) return []
   const places = stops.map((s) => s.place)
   return alerts.stops ? places.filter((p) => alerts.stops!.includes(p)) : places
 }
@@ -60,7 +56,7 @@ export function TripAlertsSummary({ count, leadMinutes, onClick }: { count: numb
 }
 
 /** Panneau de réglage des notifications d'arrivée. */
-export function TripAlertsDrawer({ open, onOpenChange, stops }: { open: boolean; onOpenChange: (open: boolean) => void; stops: AlertStop[] }) {
+export function TripAlertsDrawer({ open, onOpenChange, tripId, stops }: { open: boolean; onOpenChange: (open: boolean) => void; tripId: string; stops: AlertStop[] }) {
   const { tripAlerts, setTripAlerts } = useStore()
   const { leadMinutes: leadOptions } = useData().config.tripAlerts
   const [selected, setSelected] = useState<string[]>([])
@@ -69,7 +65,8 @@ export function TripAlertsDrawer({ open, onOpenChange, stops }: { open: boolean;
   // à chaque ouverture, on repart des préférences enregistrées (par défaut : tous les arrêts)
   useEffect(() => {
     if (!open) return
-    setSelected(tripAlerts.enabled ? alertedPlaces(tripAlerts, stops) : stops.map((s) => s.place).filter((p) => !tripAlerts.stops || tripAlerts.stops.includes(p)))
+    const previous = tripAlerts.tripId === tripId ? tripAlerts.stops : undefined
+    setSelected(stops.map((s) => s.place).filter((p) => !previous || previous.includes(p)))
     setLead(tripAlerts.leadMinutes)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -77,7 +74,7 @@ export function TripAlertsDrawer({ open, onOpenChange, stops }: { open: boolean;
   const ordered = stops.map((s) => s.place).filter((p) => selected.includes(p))
 
   const enable = () => {
-    setTripAlerts({ enabled: true, leadMinutes: lead, stops: ordered })
+    setTripAlerts({ enabled: true, leadMinutes: lead, tripId, stops: ordered })
     toast.success('Notifications activées', { description: `${lead} min avant ${listFr(ordered)}` })
     onOpenChange(false)
   }

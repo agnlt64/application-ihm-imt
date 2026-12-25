@@ -1,39 +1,99 @@
 [
   {
-    "id": "chantrerie",
-    "name": "Chantrerie",
-    "lines": ["C6", "C4"],
-    "distance": "450 m",
-    "walkMinutes": 6,
+    "id": "commerce",
+    "name": "Commerce",
+    "position": [-1.55591, 47.21427],
+    "lines": ["T1", "T2", "T3"],
+    "distance": "230 m",
+    "walkMinutes": 3,
     "directions": [
-      { "label": "Vers Hermeland", "line": "C6", "times": [5, 12, 19] },
-      { "label": "Vers Chantrerie", "line": "C6", "times": [2, 9, 16] }
+      { "label": "Vers Beaujoire", "line": "T1", "times": [2, 9, 16] },
+      { "label": "Vers François Mitterrand", "line": "T1", "times": [4, 11, 18] },
+      { "label": "Vers Orvault Grand Val", "line": "T2", "times": [5, 12, 19] },
+      { "label": "Vers Neustrie", "line": "T3", "times": [3, 10, 17] }
     ],
-    "lastDeparture": "3h00",
-    "problem": "Arrêt « Gare Sud » supprimé jusqu’au 20 décembre"
+    "lastDeparture": "1h30"
   },
   {
     "id": "cirque",
     "name": "Place du Cirque",
-    "lines": ["C1", "C4", "23"],
-    "distance": "1,2 km",
-    "walkMinutes": 15,
+    "position": [-1.55694, 47.2169],
+    "lines": ["T2", "C1", "C6", "23"],
+    "distance": "330 m",
+    "walkMinutes": 4,
     "directions": [
-      { "label": "Vers Gare Sud", "line": "C4", "times": [4, 14, 24] },
-      { "label": "Vers Ranzay", "line": "C4", "times": [7, 17, 27] }
+      { "label": "Vers Chantrerie", "line": "C6", "times": [4, 14, 24] },
+      { "label": "Vers Hermeland", "line": "C6", "times": [7, 17, 27] },
+      { "label": "Vers Gare de Chantenay", "line": "C1", "times": [6, 15, 25] }
     ],
     "lastDeparture": "0h45"
   },
   {
-    "id": "commerce",
-    "name": "Commerce",
-    "lines": ["T1", "T2"],
-    "distance": "120 m",
-    "walkMinutes": 2,
+    "id": "hotel-dieu",
+    "name": "Hôtel Dieu",
+    "position": [-1.55358, 47.21222],
+    "lines": ["T2", "T3"],
+    "distance": "560 m",
+    "walkMinutes": 8,
     "directions": [
-      { "label": "Vers Ranzay", "line": "T1", "times": [2, 9, 16] },
-      { "label": "Vers Beaujoire", "line": "T2", "times": [5, 12, 19] }
+      { "label": "Vers Gare de Pont Rousseau", "line": "T2", "times": [3, 10, 17] },
+      { "label": "Vers Marcel Paul", "line": "T3", "times": [6, 13, 20] }
     ],
     "lastDeparture": "1h30"
+  },
+  {
+    "id": "bretagne",
+    "name": "Bretagne",
+    "position": [-1.55839, 47.21725],
+    "lines": ["T3"],
+    "distance": "350 m",
+    "walkMinutes": 5,
+    "directions": [
+      { "label": "Vers Marcel Paul", "line": "T3", "times": [2, 9, 16] },
+      { "label": "Vers Neustrie", "line": "T3", "times": [5, 12, 19] }
+    ],
+    "lastDeparture": "1h30"
+  },
+  {
+    "id": "facultes",
+    "name": "Facultés",
+    "position": [-1.55532, 47.24627],
+    "lines": ["T2", "75"],
+    "distance": "4,4 km",
+    "walkMinutes": 58,
+    "directions": [
+      { "label": "Vers Orvault Grand Val", "line": "T2", "times": [4, 11, 18] },
+      { "label": "Vers Charbonneau", "line": "75", "times": [8, 21, 38] }
+    ],
+    "lastDeparture": "1h15"
+  },
+  {
+    "id": "pirmil",
+    "name": "Pirmil",
+    "position": [-1.54253, 47.1963],
+    "lines": ["T2", "T3", "C4", "C9"],
+    "distance": "3,0 km",
+    "walkMinutes": 39,
+    "directions": [
+      { "label": "Vers Les Sorinières", "line": "C4", "times": [5, 17, 29] },
+      { "label": "Vers Greneraie", "line": "C4", "times": [9, 21, 33] },
+      { "label": "Vers Basse-Goulaine", "line": "C9", "times": [7, 22, 37] }
+    ],
+    "lastDeparture": "0h50"
+  },
+  {
+    "id": "chantrerie",
+    "name": "Chantrerie - Grandes Écoles",
+    "position": [-1.51752, 47.28203],
+    "lines": ["C6", "75"],
+    "distance": "10,1 km",
+    "walkMinutes": 134,
+    "directions": [
+      { "label": "Vers Hermeland", "line": "C6", "times": [5, 12, 19] },
+      { "label": "Vers Facultés", "line": "75", "times": [9, 22, 39] },
+      { "label": "Vers Charbonneau", "line": "75", "times": [2, 16, 30] }
+    ],
+    "lastDeparture": "0h30",
+    "problem": "Ligne C6 déviée dans le centre jusqu’au 20 décembre"
   }
 ]

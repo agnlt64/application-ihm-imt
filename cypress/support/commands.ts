@@ -20,7 +20,16 @@ declare global {
   }
 }
 
+/** Remplace le fond de carte en ligne : un simple aplat de couleur, aucun appel à l'extérieur. */
+export const FAKE_BASEMAP = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'fond-de-test', type: 'background', paint: { 'background-color': '#dde6ee' } }],
+}
+
 Cypress.Commands.add('mockApi', () => {
+  cy.intercept('https://tiles.openfreemap.org/**', { statusCode: 404 })
+  cy.intercept('https://tiles.openfreemap.org/styles/*', { body: FAKE_BASEMAP }).as('fond-de-carte')
   cy.intercept({ method: 'GET', pathname: /^\/api\// }, (req) => {
     const resource = new URL(req.url).pathname.replace(/^\/api\//, '').replace(/\/$/, '')
     req.alias = resource.replaceAll('/', '-')

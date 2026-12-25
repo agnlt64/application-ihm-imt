@@ -1,20 +1,21 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
-import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { BellRing, Briefcase, Clock, Compass, Dices, Ellipsis, Footprints, GraduationCap, House, Leaf, MapPin, Route, Search, TriangleAlert, User, X, type LucideIcon } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Ripple } from '@/components/ui/ripple'
 import { ShimmerButton } from '@/components/ui/shimmer-button'
+import { MapWithPanel, type PanelSnap } from '@/components/app/map-panel'
 import { MapView, ReportDiamond } from '@/components/app/map-view'
-import { IconBubble, LineChip, RoundButton, Row, Segments, TabBar, bigButton } from '@/components/app/kit'
+import { IconBubble, LineChip, RoundButton, Row, Segments, TabBar, WALK_COLOR, bigButton } from '@/components/app/kit'
 import { QueryState } from '@/components/app/query-state'
 import { TripAlertsButton, TripAlertsDrawer, TripAlertsSummary, alertStops, alertedPlaces } from '@/components/app/trip-alerts'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
 import { useData } from '@/api/data-provider'
 import { useQuery } from '@/api/use-query'
-import type { SavedPlace } from '@/api/types'
+import type { LngLat, SavedPlace } from '@/api/types'
+import { distance, hm } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const PLACE_ICON: Record<SavedPlace['kind'], LucideIcon> = { home: House, school: GraduationCap, work: Briefcase, other: MapPin }
@@ -88,52 +89,47 @@ export function Bienvenue() {
   )
 }
 
-/* A1 / A2 · Accueil : carte + panneau (glisser vers le haut pour déplier) */
+/* A1 / A2 · Accueil : carte + panneau (glisser vers le haut pour déplier, vers le bas pour voir la carte) */
 export function Accueil() {
   const navigate = useNavigate()
-  const [expanded, setExpanded] = useState(false)
+  const [snap, setSnap] = useState<PanelSnap>('moitie')
+  const position = useQuery('me/position', api.position)
+  const stops = useQuery('stops', api.stops)
   const saved = useQuery('places/saved', api.savedPlaces)
   const recent = useQuery('places/recent', api.recentPlaces)
   const trips = useQuery('trips/recent', api.recentTrips)
 
   return (
     <>
-      <div className="relative flex-1 overflow-hidden">
-        <MapView />
-        <ReportDiamond onClick={() => navigate('/signaler')} className="top-[40%] right-4" />
-        <motion.section
-          aria-label="Panneau de recherche"
-          className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-3xl bg-card shadow-[0_-4px_16px_rgba(16,24,40,0.12)]"
-          initial={false}
-          animate={{ top: expanded ? 56 : '52%' }}
-          transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-          drag="y"
-          dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={0.15}
-          onDragEnd={(_, info) => {
-            if (info.offset.y < -40) setExpanded(true)
-            if (info.offset.y > 40) setExpanded(false)
-          }}
-        >
+      <MapWithPanel
+        label="Panneau de recherche"
+        snap={snap}
+        onSnapChange={setSnap}
+        map={(bottomInset) =>
+          // sans position connue, la carte ne saurait pas où s'ouvrir
+          position.data && (
+            <MapView
+              label="Carte autour de votre position"
+              position={position.data.position}
+              stops={stops.data}
+              onStopClick={(s) => navigate(`/horaires/arret/${s.id}`)}
+              bottomInset={bottomInset}
+              actions={<ReportDiamond onClick={() => navigate('/signaler')} />}
+            />
+          )
+        }
+        header={
           <button
             type="button"
-            aria-label={expanded ? 'Réduire le panneau' : 'Déplier le panneau'}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((e) => !e)}
-            className="mx-auto flex h-6 w-24 items-center justify-center"
+            onClick={() => navigate('/itineraire')}
+            className="flex h-12 w-full items-center gap-2.5 rounded-xl border bg-background px-3.5 text-[15px] text-muted-foreground"
           >
-            <span className="h-[5px] w-10 rounded-full bg-border" />
+            <Search className="size-5" />
+            Rechercher un itinéraire
           </button>
-          <div className="no-scrollbar flex flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">
-            <button
-              type="button"
-              onClick={() => navigate('/itineraire')}
-              className="flex h-12 items-center gap-2.5 rounded-xl border bg-background px-3.5 text-[15px] text-muted-foreground"
-            >
-              <Search className="size-5" />
-              Rechercher un itinéraire
-            </button>
-            <QueryState queries={[saved, recent, trips]} />
+        }
+      >
+            <QueryState queries={[position, stops, saved, recent, trips]} />
             {!!saved.data?.length && (
               <div>
                 {saved.data.map((p) => (
@@ -169,7 +165,7 @@ export function Accueil() {
               <>
                 <h2 className="pt-1 text-[17px] font-semibold">Récemment consulté</h2>
                 {trips.data.map((t) => (
-                  <button key={t.id} type="button" onClick={() => navigate('/trajet')} className="flex flex-col gap-2.5 rounded-2xl border bg-background p-4 text-left">
+                  <button key={t.id} type="button" onClick={() => navigate(`/trajet/${t.id}`)} className="flex flex-col gap-2.5 rounded-2xl border bg-background p-4 text-left">
                     <span className="text-[15px] font-semibold">
                       {t.from} → {t.to}
                     </span>
@@ -181,58 +177,97 @@ export function Accueil() {
                 ))}
               </>
             )}
-          </div>
-        </motion.section>
+      </MapWithPanel>
+      <TabBar />
+    </>
+  )
+}
+
+/* Trajet en cours (depuis une activité ou une sortie) : l'API indique lequel afficher */
+export function TrajetEnCours() {
+  const current = useQuery('trips/current', api.currentTrip)
+  if (current.data) return <Navigate to={`/trajet/${current.data.id}`} replace />
+  return (
+    <>
+      <div className="flex-1 px-5 pt-6">
+        <QueryState queries={[current]} />
       </div>
       <TabBar />
     </>
   )
 }
 
-const WALK_COLOR = '#98A2B3'
-
-/* A3 · Accueil avec le trajet choisi (depuis un itinéraire, une activité ou une sortie) */
+/* A3 · Accueil avec le trajet choisi : tracé sur la carte et étapes */
 export function TrajetChoisi() {
+  const { id = '' } = useParams()
   const navigate = useNavigate()
   const { lineByCode } = useData()
-  const { tripAlerts } = useStore()
-  const trip = useQuery('trips/current', api.currentTrip)
+  const { tripAlerts, setTripAlerts } = useStore()
+  const trip = useQuery(`trips/${id}`, () => api.trip(id))
+  const [snap, setSnap] = useState<PanelSnap>('moitie')
+  const [focus, setFocus] = useState<{ position: LngLat }>()
   const [alertsOpen, setAlertsOpen] = useState(false)
-  const steps = (trip.data?.steps ?? []).map((s) => ({ ...s, color: s.walk ? WALK_COLOR : s.line ? lineByCode(s.line)?.color : undefined }))
+  const steps = (trip.data?.steps ?? []).map((s) => ({ ...s, color: s.line ? lineByCode(s.line)?.color : s.walk && WALK_COLOR }))
   const stopsForAlerts = alertStops(trip.data?.steps ?? [])
-  const alerted = alertedPlaces(tripAlerts, stopsForAlerts)
+  const alerted = alertedPlaces(tripAlerts, id, stopsForAlerts)
+
+  // les arrêts choisis ne valent que pour leur trajet : en prendre un autre désactive les notifications
+  const staleAlerts = !!trip.data && tripAlerts.enabled && tripAlerts.tripId !== id
+  useEffect(() => {
+    if (staleAlerts) setTripAlerts({ enabled: false, leadMinutes: tripAlerts.leadMinutes })
+  }, [staleAlerts, setTripAlerts, tripAlerts.leadMinutes])
+
   return (
     <>
-      <div className="relative flex-1 overflow-hidden">
-        <MapView variant="trajet" />
-        <ReportDiamond onClick={() => navigate('/signaler')} className="top-[30%] right-4" />
-        <section className="absolute inset-x-0 top-[40%] bottom-0 z-10 flex flex-col rounded-t-3xl bg-card shadow-[0_-4px_16px_rgba(16,24,40,0.12)]">
-          <span className="mx-auto mt-2.5 h-[5px] w-10 rounded-full bg-border" />
-          <div className="no-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-3 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <QueryState queries={[trip]} />
-                {trip.data && (
-                  <>
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="text-xl font-bold">{trip.data.duration} min</span>
-                      <span className="text-[13px] font-semibold text-muted-foreground">
-                        {trip.data.depart} → {trip.data.arrive}
-                      </span>
-                    </div>
-                    <div className="mt-1.5">
+      <MapWithPanel
+        label="Détail du trajet"
+        snap={snap}
+        onSnapChange={setSnap}
+        map={(bottomInset) =>
+          trip.data && (
+            <MapView
+              key={id}
+              label="Carte du trajet choisi"
+              trip={trip.data}
+              focus={focus}
+              bottomInset={bottomInset}
+              actions={<ReportDiamond onClick={() => navigate('/signaler')} />}
+            />
+          )
+        }
+        header={
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <QueryState queries={[trip]} />
+              {trip.data && (
+                <>
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-xl font-bold">{hm(trip.data.duration)}</span>
+                    <span className="text-[13px] font-semibold text-muted-foreground">
+                      {trip.data.depart} → {trip.data.arrive}
+                    </span>
+                  </div>
+                  <div className="mt-1.5">
+                    {trip.data.segments.length ? (
                       <Segments codes={trip.data.segments} />
-                    </div>
-                  </>
-                )}
-              </div>
-              {stopsForAlerts.length > 0 && <TripAlertsButton active={alerted.length > 0} onClick={() => setAlertsOpen(true)} />}
-              <RoundButton aria-label="Fermer le trajet" onClick={() => navigate('/')}>
-                <X className="size-5" />
-              </RoundButton>
+                    ) : (
+                      <span className="flex h-6 items-center gap-1 text-[13px] font-semibold text-muted-foreground">
+                        <Footprints className="size-[18px]" /> À pied
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
+            {stopsForAlerts.length > 0 && <TripAlertsButton active={alerted.length > 0} onClick={() => setAlertsOpen(true)} />}
+            <RoundButton aria-label="Fermer le trajet" onClick={() => navigate('/')}>
+              <X className="size-5" />
+            </RoundButton>
+          </div>
+        }
+      >
             {alerted.length > 0 && <TripAlertsSummary count={alerted.length} leadMinutes={tripAlerts.leadMinutes} onClick={() => setAlertsOpen(true)} />}
-            <ol>
+            <ol className="pt-2">
               {steps.map((s, i) => (
                 <li key={i} className="flex gap-3">
                   <span className="w-10 shrink-0 text-[13px] font-semibold">{s.time}</span>
@@ -240,39 +275,54 @@ export function TrajetChoisi() {
                     <span className="size-3 rounded-full border-[3px] bg-card" style={{ borderColor: s.color ?? '#101828' }} />
                     {s.color && <span className="w-1 flex-1 rounded-full" style={{ background: s.color }} />}
                   </span>
-                  <div className={cn('flex flex-1 flex-col gap-1.5', s.color && 'pb-4')}>
-                    <span className="flex items-center gap-1.5 text-[15px] leading-none font-semibold">
-                      {s.place}
-                      {alerted.includes(s.place) && <BellRing className="size-4 text-primary" role="img" aria-label="Notification prévue" />}
+                  <button
+                    type="button"
+                    title={`Voir ${s.place} sur la carte`}
+                    onClick={() => {
+                      setFocus({ position: s.position })
+                      setSnap('moitie')
+                    }}
+                    className={cn(
+                      'group -mt-2 -mr-2 -ml-2 flex flex-1 cursor-pointer items-start gap-2 rounded-xl p-2 text-left transition-colors hover:bg-muted/60 active:bg-muted',
+                      s.color && 'mb-2',
+                    )}
+                  >
+                    <span className="flex flex-1 flex-col items-start gap-1.5">
+                      <span className="flex items-center gap-1.5 text-[15px] leading-none font-semibold">
+                        {s.place}
+                        {alerted.includes(s.place) && <BellRing className="size-4 text-primary" role="img" aria-label="Notification prévue" />}
+                      </span>
+                      {s.walk && (
+                        <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                          <Footprints className="size-4" /> Marcher {distance(s.walk.meters)} · {hm(s.walk.minutes)}
+                        </span>
+                      )}
+                      {s.line && (
+                        <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                          <LineChip code={s.line} /> {s.direction}
+                        </span>
+                      )}
+                      {s.departures && (
+                        <span className="flex gap-1.5">
+                          {s.departures.map((d, j) => (
+                            <span key={d} className={cn('rounded-lg px-2 py-1 text-[13px] font-semibold', j === 0 ? 'bg-secondary text-primary' : 'bg-muted text-muted-foreground')}>
+                              {j === 0 ? `Départ ${d}` : d}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </span>
-                    {s.walk && (
-                      <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                        <Footprints className="size-4" /> Marcher {s.walk.meters} m · {s.walk.minutes} min
-                      </span>
-                    )}
-                    {s.line && (
-                      <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                        <LineChip code={s.line} /> {s.direction}
-                      </span>
-                    )}
-                    {s.departures && (
-                      <span className="flex gap-1.5">
-                        {s.departures.map((d, j) => (
-                          <span key={d} className={cn('rounded-lg px-2 py-1 text-[13px] font-semibold', j === 0 ? 'bg-secondary text-primary' : 'bg-muted text-muted-foreground')}>
-                            {j === 0 ? `Départ ${d}` : d}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </div>
+                    {/* même pastille que les autres actions : signale que l'étape se montre sur la carte */}
+                    <span className="-mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-white group-active:bg-primary group-active:text-white">
+                      <MapPin className="size-4" aria-hidden />
+                    </span>
+                  </button>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-      </div>
+      </MapWithPanel>
       <TabBar />
-      <TripAlertsDrawer open={alertsOpen} onOpenChange={setAlertsOpen} stops={stopsForAlerts} />
+      <TripAlertsDrawer open={alertsOpen} onOpenChange={setAlertsOpen} tripId={id} stops={stopsForAlerts} />
     </>
   )
 }

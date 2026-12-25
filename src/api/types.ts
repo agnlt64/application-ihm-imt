@@ -2,6 +2,9 @@
 
 export type Mode = 'bus' | 'tram' | 'velo'
 
+/** Coordonnées WGS 84, dans l'ordre du GeoJSON : [longitude, latitude]. */
+export type LngLat = [number, number]
+
 export type Line = {
   code: string
   mode: Mode
@@ -12,6 +15,7 @@ export type Line = {
 export type Stop = {
   id: string
   name: string
+  position: LngLat
   lines: string[]
   distance: string
   walkMinutes: number
@@ -57,6 +61,7 @@ export type Activity = {
 }
 
 export type Itinerary = {
+  /** Identifiant du trajet correspondant (GET /trips/:id). */
   id: string
   duration: number
   depart: string
@@ -69,19 +74,25 @@ export type Itinerary = {
 
 export type Itineraries = {
   transit: Itinerary[]
-  walk: { duration: number; distanceKm: number; co2Grams: number }
+  walk: { id: string; duration: number; distanceKm: number; co2Grams: number }
 }
 
 export type TripStep = {
   time: string
   place: string
+  position: LngLat
+  /** Marche à faire depuis ce lieu ; avant de monter dans `line` si les deux sont présents. */
   walk?: { meters: number; minutes: number }
   line?: string
   direction?: string
   departures?: string[]
 }
 
+/** Tronçon tracé sur la carte ; `line` est présent sauf pour la marche. */
+export type TripLeg = { mode: 'walk' | Mode; line?: string; geometry: LngLat[] }
+
 export type Trip = {
+  id: string
   from: string
   to: string
   duration: number
@@ -89,6 +100,7 @@ export type Trip = {
   arrive: string
   segments: string[]
   steps: TripStep[]
+  legs: TripLeg[]
 }
 
 export type RecentTrip = { id: string; from: string; to: string; segments: string[]; duration: number }
@@ -122,7 +134,8 @@ export type HistoryItem = { id: string; kind: HistoryKind; title: string; sub: s
  * Notifications à l'approche des arrêts du trajet en cours (correspondances et arrêt final).
  * `stops` : lieux choisis (absent = tous les arrêts proposés).
  */
-export type TripAlerts = { enabled: boolean; leadMinutes: number; stops?: string[] }
+/** Les arrêts choisis ne valent que pour le trajet `tripId`. */
+export type TripAlerts = { enabled: boolean; leadMinutes: number; tripId?: string; stops?: string[] }
 
 /** Profil par défaut d'un nouvel utilisateur (avant toute personnalisation sur l'appareil). */
 export type UserDefaults = {

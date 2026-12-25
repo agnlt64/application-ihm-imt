@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { PhoneFrame } from '@/components/app/kit'
 import { DataProvider } from '@/api/data-provider'
 import { StoreProvider, useStore } from '@/store'
-import { Accueil, Bienvenue, TrajetChoisi } from '@/screens/accueil'
+import { Accueil, Bienvenue, TrajetChoisi, TrajetEnCours } from '@/screens/accueil'
 import { ItineraireResultats, ItineraireSaisie } from '@/screens/itineraire'
 import { Arret, Horaires } from '@/screens/horaires'
 import { InfoDetail, Infos } from '@/screens/infos'
@@ -57,7 +57,8 @@ export function App() {
                   </RequireOnboarding>
                 }
               />
-              <Route path="/trajet" element={<TrajetChoisi />} />
+              <Route path="/trajet" element={<TrajetEnCours />} />
+              <Route path="/trajet/:id" element={<TrajetChoisi />} />
               <Route path="/itineraire" element={<ItineraireSaisie />} />
               <Route path="/itineraire/resultats" element={<ItineraireResultats />} />
               <Route path="/horaires" element={<Horaires />} />

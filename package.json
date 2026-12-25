@@ -10,7 +10,7 @@
     "typecheck:e2e": "tsc -p cypress",
     "dev:e2e": "VITE_API_MOCKS=false vite --port 5174 --strictPort --bypass-lock",
     "cy:open": "cypress open --e2e",
-    "cy:run": "cypress run --e2e",
+    "cy:run": "ELECTRON_EXTRA_LAUNCH_ARGS='--ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader' cypress run --e2e",
     "test:e2e": "start-server-and-test dev:e2e http://localhost:5174 cy:run",
     "test:e2e:open": "start-server-and-test dev:e2e http://localhost:5174 cy:open"
   },
@@ -33,6 +33,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.90.0",
+    "maplibre-gl": "^6.23.1",
     "motion": "^15.0.2",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.4",

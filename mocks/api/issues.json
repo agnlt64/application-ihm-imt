@@ -6,19 +6,19 @@
       {
         "id": "c6-deviation",
         "line": "C6",
-        "title": "Chantrerie – Hermeland",
+        "title": "Hermeland – Chantrerie - Grandes Écoles",
         "summary": "Ligne déviée · travaux",
         "type": "Ligne bloquée",
         "cause": "Travaux Nantes Centre",
         "info": "Passage par la rue de Strasbourg puis le cours des 50 Otages. Temps de trajet allongé d’environ 5 min.",
-        "impactedStop": "Beaujoire",
+        "impactedStop": "Foch - Cathédrale",
         "until": "20 déc.",
         "reports": 12
       },
       {
         "id": "c4-retard",
         "line": "C4",
-        "title": "Gare Sud – Ranzay",
+        "title": "Greneraie – Les Sorinières",
         "summary": "Retards signalés par 4 usagers",
         "type": "Retard",
         "cause": "Forte affluence",
@@ -39,7 +39,7 @@
         "summary": "Ralentissements Commerce",
         "type": "Obstacle",
         "cause": "Véhicule en panne sur la voie",
-        "info": "Circulation ralentie entre Commerce et Hôtel Dieu.",
+        "info": "Circulation ralentie entre Commerce et Bouffay.",
         "reports": 7
       }
     ]
