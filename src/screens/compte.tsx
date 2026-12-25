@@ -81,9 +81,12 @@ function Co2Chart({ evolution }: { evolution: UserStats['evolution'] }) {
 /* G1 · Mon rang */
 export function Compte() {
   const navigate = useNavigate()
-  const { pseudo, reset } = useStore()
+  const { pseudo, co2BonusKg, reset } = useStore()
   const stats = useQuery('me/stats', api.stats)
   const st = stats.data
+  const totalCo2Kg = st ? Math.round((st.co2Kg + co2BonusKg) * 10) / 10 : 0
+  const remainingKg = st ? Math.max(0, Math.round((st.level.remainingKg - co2BonusKg) * 10) / 10) : 0
+  const progress = st ? Math.min(100, Math.round(st.level.progress + (co2BonusKg / Math.max(st.level.remainingKg, 1)) * (100 - st.level.progress))) : 0
   return (
     <Screen>
       <div className="flex items-center gap-3">
@@ -112,9 +115,9 @@ export function Compte() {
                   </SparklesText>
                 </div>
               </div>
-              <Progress value={st.level.progress} className="h-2 bg-white/25 [&>*]:bg-white" aria-label={`Progression vers ${st.level.next}`} />
+              <Progress value={progress} className="h-2 bg-white/25 [&>*]:bg-white" aria-label={`Progression vers ${st.level.next}`} />
               <p className="text-[13px] text-white/90">
-                Encore {st.level.remainingKg} kg de CO₂ économisés pour passer {st.level.next}
+                Encore {remainingKg.toLocaleString('fr-FR')} kg de CO₂ économisés pour passer {st.level.next}
               </p>
             </section>
           </BlurFade>
@@ -130,7 +133,7 @@ export function Compte() {
               </div>
               <div className="flex items-end gap-4">
                 <span className="text-[28px] leading-none font-bold">
-                  <NumberTicker value={st.co2Kg} /> kg
+                  <NumberTicker value={Math.round(totalCo2Kg)} /> kg
                 </span>
                 <span className="text-[13px] font-semibold">
                   <span className="block text-muted-foreground">
@@ -172,9 +175,9 @@ export function Compte() {
 
 /* G2 · Classement global */
 export function Classement() {
-  const { pseudo } = useStore()
+  const { pseudo, co2BonusKg } = useStore()
   const board = useQuery('leaderboard', api.leaderboard)
-  const entries = board.data?.entries ?? []
+  const entries = (board.data?.entries ?? []).map((e) => (e.me ? { ...e, kg: Math.round((e.kg + co2BonusKg) * 10) / 10 } : e))
   const podium = [entries[1], entries[0], entries[2]].filter(Boolean)
   return (
     <Screen>

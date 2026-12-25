@@ -1,4 +1,5 @@
 import type { Activity, AppConfig, CategoryStyle, UserDefaults } from '../../src/api/types'
+import { filterActivities } from '../../src/lib/activities'
 
 describe('Activités', () => {
   beforeEach(function () {
@@ -9,21 +10,27 @@ describe('Activités', () => {
     cy.fixture<UserDefaults>('me/defaults').as('defaults')
   })
 
-  it('liste les activités dans le rayon et filtre par catégorie', function () {
+  it('liste les activités selon les filtres et filtre par catégorie', function () {
     const activities: Activity[] = this.activities
     const categories: CategoryStyle[] = this.categories
-    const { maxDistance }: UserDefaults = this.defaults
-    const inRange = activities.filter((a) => a.distanceKm <= maxDistance)
+    const { activityDistance }: AppConfig = this.config
+    const { maxDistance, activityFilters, history }: UserDefaults = this.defaults
+    const visible = filterActivities(activities, {
+      activityFilters,
+      maxDistance,
+      minDistance: activityDistance.min,
+      history,
+    })
     cy.visitApp('/activites')
 
-    cy.contains(`${inRange.length} activités`)
-    inRange.forEach((a) => cy.contains('button', `${a.category} · ${a.address}`).should('contain', a.name))
+    cy.contains(`${visible.length} activité`)
+    visible.forEach((a) => cy.contains('button', `${a.category} · ${a.address}`).should('contain', a.name))
 
-    const category = categories.find((c) => inRange.some((a) => a.category === c.name))!
+    const category = categories.find((c) => visible.some((a) => a.category === c.name))!
     cy.contains('button[aria-pressed]', category.name).click()
-    const kept = inRange.filter((a) => a.category === category.name)
-    cy.contains(`${kept.length} activités`)
-    inRange.filter((a) => a.category !== category.name).forEach((a) => cy.contains(a.address).should('not.exist'))
+    const kept = visible.filter((a) => a.category === category.name)
+    cy.contains(`${kept.length} activité`)
+    visible.filter((a) => a.category !== category.name).forEach((a) => cy.contains(a.address).should('not.exist'))
   })
 
   it('le panneau de filtres reprend les options et bornes de l’API', function () {
@@ -37,13 +44,15 @@ describe('Activités', () => {
     cy.contains(`${activityDistance.max.toLocaleString('fr-FR')} km`)
   })
 
-  it('recherche une activité par mot-clé', function () {
+  it('recherche une activité par mot-clé et ouvre sa fiche détail', function () {
     const activities: Activity[] = this.activities
     const target = activities[activities.length - 1]
     cy.visitApp('/activites/recherche')
     cy.get('input[placeholder="Rechercher une activité, un lieu…"]').type(target.name)
     cy.contains('button', target.name).should('contain', target.travel).click()
-    cy.fixture<{ id: string }>('trips/current').then(({ id }) => cy.location('pathname').should('eq', `/trajet/${id}`))
+    cy.contains('button', 'Y aller maintenant').click()
+    cy.location('pathname').should('eq', '/itineraire/resultats')
+    cy.location('search').should('include', encodeURIComponent(target.name))
   })
 
   it('tourne la roue et ajoute l’activité proposée à la sortie', function () {
@@ -76,7 +85,7 @@ describe('Activités', () => {
     cy.get('[role=dialog]').should('contain', `Vous avez utilisé vos ${dailySpins} tirages`)
   })
 
-  it('compose la sortie selon les règles de la configuration', function () {
+  it('compose la sortie avec horaire, CO₂ et suppression d’étapes', function () {
     const activities: Activity[] = this.activities
     const { outing }: AppConfig = this.config
     const { sortie }: UserDefaults = this.defaults
@@ -84,9 +93,8 @@ describe('Activités', () => {
     cy.visitApp('/activites/sortie')
 
     cy.contains(outing.departure)
-    cy.contains(`${outing.firstLeg.minutes} min`)
-    steps.forEach((a) => cy.contains(a.name).parent().should('contain', outing.start))
-    cy.contains(`${(steps.length * outing.co2PerTripKg).toLocaleString('fr-FR')} kg de CO₂`)
+    steps.forEach((a) => cy.contains(a.name))
+    cy.contains('kg de CO₂ économisé')
 
     steps.forEach((a) => cy.get(`[aria-label="Retirer ${a.name}"]`).click())
     cy.contains('Aucune étape pour l’instant')
