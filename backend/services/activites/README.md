@@ -5,7 +5,7 @@ Contrat : [SPEC.md §4.2](../../SPEC.md). Règles communes : [services/README.md
 
 ## Lancer
 
-Avec Docker, depuis la racine : `docker compose up --build activites gateway`
+Avec Docker, depuis `backend/` : `docker compose up --build activites gateway`
 
 Sans Docker, depuis ce dossier, avec [uv](https://docs.astral.sh/uv/) et la variable `JWT_SECRET` définie :
 `uv run uvicorn app.main:app --port 8002 --reload`

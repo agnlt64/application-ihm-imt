@@ -4,14 +4,16 @@ L'architecture et les contrats sont dans [SPEC.md](../SPEC.md). Ce fichier dit c
 
 | Service | Dossier | Techno | Port | Branche |
 |---|---|---|---|---|
-| trajet | `services/trajet` | Python, FastAPI, REST | 8001 | `service/trajet` |
-| activites | `services/activites` | Python, Strawberry, GraphQL | 8002 | `service/activites` |
-| signalements | `services/signalements` | Java, Spring Boot, REST | 8003 | `service/signalements` |
-| profil | `services/profil` | Java, Spring for GraphQL | 8004 | `service/profil` |
+| trajet | `backend/services/trajet` | Python, FastAPI, REST | 8001 | `service/trajet` |
+| activites | `backend/services/activites` | Python, Strawberry, GraphQL | 8002 | `service/activites` |
+| signalements | `backend/services/signalements` | Java, Spring Boot, REST | 8003 | `service/signalements` |
+| profil | `backend/services/profil` | Java, Spring for GraphQL | 8004 | `service/profil` |
 
 ## Lancer
 
 Prérequis : Docker Desktop. Java et Python ne sont utiles que pour développer hors conteneur.
+
+Toutes les commandes se lancent depuis `backend/`.
 
 1. Copier `.env.example` en `.env`.
 2. Tout lancer (une fois les services fusionnés) : `docker compose up --build`
@@ -25,7 +27,7 @@ L'API est sur `http://localhost:8080/api`, l'état d'un service sur `http://loca
 ## Branches
 
 1. `service/socle` contient ce qui est commun : SPEC, compose, passerelle, règles.
-2. Chaque branche `service/<nom>` part de `service/socle` et ne modifie que `services/<nom>/`.
+2. Chaque branche `service/<nom>` part de `service/socle` et ne modifie que `backend/services/<nom>/`.
 3. Un changement commun (contrat, port, route, variable) se fait dans `service/socle`, puis se fusionne dans les autres branches.
 4. Ordre de fusion dans `master` : le socle, puis les services dans n'importe quel ordre.
 
