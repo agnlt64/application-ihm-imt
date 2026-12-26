@@ -7,7 +7,7 @@ Les types cités (`Line`, `Trip`…) sont ceux de `src/api/types.ts` sur cette b
 
 ## 1. Objectif et décisions
 
-Remplacer les mocks (`mocks/api/`) par un vrai back, sans changer les écrans.
+Remplacer les mocks (`front/mocks/api/`) par un vrai back, sans changer les écrans.
 
 | Sujet | Décision | Origine |
 |---|---|---|
@@ -15,7 +15,7 @@ Remplacer les mocks (`mocks/api/`) par un vrai back, sans changer les écrans.
 | Données de transport | Mocks en base, puis arrêts et passages réels Naolib ; itinéraires simulés | équipe |
 | Identité | Jeton JWT anonyme, sans compte ni mot de passe | équipe |
 | Lancement | Docker Compose, un Dockerfile par service | équipe |
-| Emplacement | `services/` à la racine ; le front ne bouge pas avant la fusion de ses branches | équipe |
+| Emplacement | Front dans `front/`, back dans `backend/` (services dans `backend/services/`) | équipe |
 | Base | Un serveur PostgreSQL, une base par service | **proposé** |
 | Frameworks | FastAPI, Strawberry, Spring Boot, Spring for GraphQL | **proposé** |
 | Communication | Appels HTTP synchrones, uniquement vers `trajet` | **proposé, à confirmer** |
@@ -68,15 +68,17 @@ flowchart LR
 ### Arborescence
 
 ```
-src/  mocks/  cypress/     front, inchangé
-services/
-  README.md                règles communes
-  trajet/  activites/  signalements/  profil/
-gateway/default.conf       routes de /api
-infra/postgres/init.sql    création des 4 bases
-docker-compose.yml
-.env.example
-SPEC.md
+front/
+  src/  mocks/  cypress/
+backend/
+  services/
+    README.md                règles communes
+    trajet/  activites/  signalements/  profil/
+  gateway/default.conf       routes de /api
+  infra/postgres/init.sql    création des 4 bases
+  docker-compose.yml
+  .env.example
+  SPEC.md
 ```
 
 ## 3. Authentification
@@ -291,14 +293,14 @@ Le trajet en cours est le dernier `trip` de l'utilisateur. Les compteurs, rangs 
 
 ## 6. Ce qui change dans le front
 
-À faire après la fusion des branches front, surtout dans `src/api/client.ts` et `src/store.tsx` :
+À faire après la fusion des branches front, surtout dans `front/src/api/client.ts` et `front/src/store.tsx` :
 
 1. Définir `VITE_API_URL=http://localhost:8080/api` et envoyer le jeton.
 2. Ajouter une fonction d'appel GraphQL pour 7 endpoints, sans changer les types renvoyés aux écrans.
 3. Appeler `createProfile` au clic sur « Commencer ».
 4. Remplacer les écritures du `localStorage` par les appels d'écriture ci-dessus.
 5. Invalider le cache de `useQuery` après une écriture : il garde aujourd'hui chaque réponse pendant toute la session.
-6. Adapter `cypress/support/commands.ts`, qui ne simule que des requêtes GET.
+6. Adapter `front/cypress/support/commands.ts`, qui ne simule que des requêtes GET.
 
 ## 7. Cas d'erreur
 

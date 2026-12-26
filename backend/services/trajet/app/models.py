@@ -1,4 +1,4 @@
-"""Réponses de l'API : mêmes noms de champs que src/api/types.ts."""
+"""Réponses de l'API : mêmes noms de champs que front/src/api/types.ts."""
 
 from typing import Literal
 

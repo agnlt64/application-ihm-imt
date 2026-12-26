@@ -24,9 +24,9 @@ dist-ssr
 *.sw?
 
 # Cypress
-cypress/screenshots
-cypress/videos
-cypress/downloads
+front/cypress/screenshots
+front/cypress/videos
+front/cypress/downloads
 
 # Back
 .env

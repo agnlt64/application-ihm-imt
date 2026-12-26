@@ -6,7 +6,7 @@ Contrat : [SPEC.md §4.4](../../SPEC.md). Règles communes : [services/README.md
 
 ## Lancer
 
-Avec Docker, depuis la racine : `docker compose up --build profil gateway`
+Avec Docker, depuis `backend/` : `docker compose up --build profil gateway`
 
 Sans Docker, depuis ce dossier, avec Java 21, Maven et la variable `JWT_SECRET` définie :
 `mvn spring-boot:run`
