@@ -5,15 +5,15 @@ name: bougez-nantes
 
 services:
   db:
-    image: postgres:18-alpine
+    image: mongo:8
     environment:
-      POSTGRES_PASSWORD: postgres
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
     volumes:
-      - db-data:/var/lib/postgresql
-      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - db-data:/data/db
+      - ./infra/mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
     healthcheck:
-      # -h : pendant l'initialisation, le serveur temporaire n'écoute pas en TCP
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
       retries: 10
 
@@ -21,7 +21,7 @@ services:
     build: ./services/trajet
     environment:
       JWT_SECRET: ${JWT_SECRET:?copier .env.example en .env}
-      DATABASE_URL: postgresql://trajet:trajet@db:5432/trajet
+      DATABASE_URL: mongodb://trajet:trajet@db:27017/trajet?authSource=trajet
     ports: ["127.0.0.1:8001:8001"]
     depends_on:
       db: { condition: service_healthy }
@@ -30,8 +30,10 @@ services:
     build: ./services/activites
     environment:
       JWT_SECRET: ${JWT_SECRET:?copier .env.example en .env}
-      DATABASE_URL: postgresql://activites:activites@db:5432/activites
+      DATABASE_URL: mongodb://activites:activites@db:27017/activites?authSource=activites
       TRAJET_URL: http://trajet:8001
+      OPENDATA_ENABLED: "true"
+      OPENDATA_CACHE_TTL_SECONDS: "3600"
     ports: ["127.0.0.1:8002:8002"]
     depends_on:
       db: { condition: service_healthy }
@@ -40,9 +42,7 @@ services:
     build: ./services/signalements
     environment:
       JWT_SECRET: ${JWT_SECRET:?copier .env.example en .env}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/signalements
-      SPRING_DATASOURCE_USERNAME: signalements
-      SPRING_DATASOURCE_PASSWORD: signalements
+      SPRING_DATA_MONGODB_URI: mongodb://signalements:signalements@db:27017/signalements?authSource=signalements
       TRAJET_URL: http://trajet:8001
     ports: ["127.0.0.1:8003:8003"]
     depends_on:
@@ -52,9 +52,7 @@ services:
     build: ./services/profil
     environment:
       JWT_SECRET: ${JWT_SECRET:?copier .env.example en .env}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/profil
-      SPRING_DATASOURCE_USERNAME: profil
-      SPRING_DATASOURCE_PASSWORD: profil
+      SPRING_DATA_MONGODB_URI: mongodb://profil:profil@db:27017/profil?authSource=profil
       TRAJET_URL: http://trajet:8001
     ports: ["127.0.0.1:8004:8004"]
     depends_on:

@@ -9,8 +9,15 @@
     "laser",
     "cinema"
   ],
-  "spins_left": 3,
-  "outing": [
-    "bowling"
-  ]
+  "outing": [],
+  "outingDeparture": "13:40",
+  "outingDurations": {},
+  "activityFilters": [
+    "Activités en groupe",
+    "Activités sportives",
+    "Inclure les activités déjà faites"
+  ],
+  "maxDistanceKm": 4.5,
+  "searches": [],
+  "draws": []
 }

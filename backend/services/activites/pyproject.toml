@@ -5,13 +5,16 @@ description = "Activités, roue et sortie (GraphQL)"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.168",
+    "httpx2>=2.18",
     "pyjwt>=2.15",
+    "pymongo>=4.11",
     "strawberry-graphql[fastapi]>=0.349",
+    "tzdata>=2025.1",
     "uvicorn>=0.58",
 ]
 
 [dependency-groups]
-dev = ["httpx2", "pytest>=9"]
+dev = ["pytest>=9"]
 
 [tool.uv]
 package = false

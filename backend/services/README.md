@@ -21,7 +21,7 @@ Toutes les commandes se lancent depuis `backend/`.
 
 L'API est sur `http://localhost:8080/api`, l'état d'un service sur `http://localhost:8080/health/trajet`.
 
-`infra/postgres/init.sql` n'est exécuté qu'à la création de la base. Après l'avoir modifié :
+`infra/mongo/init.js` n'est exécuté qu'à la création de la base. Après l'avoir modifié :
 `docker compose down -v` (**efface les données locales**), puis relancer.
 
 ## Branches

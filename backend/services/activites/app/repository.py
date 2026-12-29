@@ -29,5 +29,9 @@ def find_categories() -> list[dict]:
 
 
 def find_wheel_state(user_id: str) -> dict:
-    # TODO : lire la table `wheel_state` ; pour l'instant, la même roue pour tous
-    return _wheel_defaults
+    # Provisoire (Étape 1) : sera remplacé par la lecture MongoDB `wheel_states` à l'Étape 2
+    return {
+        "wheel": _wheel_defaults["wheel"],
+        "spins_left": 3,
+        "outing": ["bowling"],
+    }
