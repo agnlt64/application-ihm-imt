@@ -1,11 +1,14 @@
-"""Format d'erreur commun : {"error": {"code": ..., "message": ...}}."""
+"""Format d'erreur commun REST + GraphQL (SPEC §7)."""
 
 import logging
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from graphql import GraphQLError
 from starlette.exceptions import HTTPException
+import strawberry
 
 log = logging.getLogger(__name__)
 
@@ -16,6 +19,27 @@ class ApiError(Exception):
         self.status = status
         self.code = code
         self.message = message
+
+
+def gql_error(code: str, message: str) -> GraphQLError:
+    """Construit une erreur GraphQL conforme à la SPEC (extensions.code)."""
+    return GraphQLError(message, extensions={"code": code})
+
+
+class SafeSchema(strawberry.Schema):
+    """Masque toute exception inattendue en INTERNAL_ERROR sans fuite technique."""
+
+    def process_errors(
+        self,
+        errors: list[GraphQLError],
+        execution_context: Any = None,
+    ) -> None:
+        for err in errors:
+            orig = err.original_error
+            if orig is not None and not isinstance(orig, GraphQLError):
+                log.error("Erreur GraphQL inattendue", exc_info=orig)
+                err.message = "Erreur interne."
+                err.extensions = {"code": "INTERNAL_ERROR"}
 
 
 def _response(status: int, code: str, message: str) -> JSONResponse:

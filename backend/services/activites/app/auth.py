@@ -5,10 +5,9 @@ from typing import Annotated
 
 import jwt
 from fastapi import Header
-from graphql import GraphQLError
 from strawberry.fastapi import BaseContext
 
-from app.errors import ApiError
+from app.errors import ApiError, gql_error
 
 JWT_SECRET = os.environ["JWT_SECRET"]
 if len(JWT_SECRET.encode()) < 32:
@@ -16,27 +15,36 @@ if len(JWT_SECRET.encode()) < 32:
 
 
 class Context(BaseContext):
-    def __init__(self, user_id: str | None):
+    def __init__(self, user_id: str | None, token: str | None = None):
         super().__init__()
         self.user_id = user_id
+        self._token = token
 
     def require_user(self) -> str:
         """À appeler dans chaque champ protégé : le catalogue, lui, reste public."""
         if self.user_id is None:
-            raise GraphQLError("Jeton absent.", extensions={"code": "UNAUTHENTICATED"})
+            raise gql_error("UNAUTHENTICATED", "Jeton absent.")
         return self.user_id
+
+    def require_token(self) -> str:
+        """Retourne le jeton brut à retransmettre au service trajet (ne jamais logger)."""
+        self.require_user()
+        if self._token is None:
+            raise gql_error("UNAUTHENTICATED", "Jeton absent.")
+        return self._token
 
 
 def get_context(authorization: Annotated[str | None, Header()] = None) -> Context:
     """Sans jeton : visiteur anonyme. Avec un jeton invalide : 401 avant toute requête GraphQL."""
     if authorization is None:
-        return Context(user_id=None)
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer":
+        return Context(user_id=None, token=None)
+    scheme, _, raw_token = authorization.partition(" ")
+    token = raw_token.strip()
+    if scheme.lower() != "bearer" or not token:
         raise _invalid()
     try:
         claims = jwt.decode(
-            token.strip(),
+            token,
             JWT_SECRET,
             algorithms=["HS256"],
             issuer="profil",
@@ -44,7 +52,7 @@ def get_context(authorization: Annotated[str | None, Header()] = None) -> Contex
         )
     except jwt.InvalidTokenError:
         raise _invalid() from None
-    return Context(user_id=claims["sub"])
+    return Context(user_id=str(claims["sub"]), token=token)
 
 
 def _invalid() -> ApiError:
