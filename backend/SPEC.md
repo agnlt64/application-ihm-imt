@@ -12,17 +12,18 @@ Remplacer les mocks (`front/mocks/api/`) par un vrai back, sans changer les écr
 | Sujet | Décision | Origine |
 |---|---|---|
 | Langages et API | 2 services Python (1 REST, 1 GraphQL), 2 services Java (1 REST, 1 GraphQL) | imposé + équipe |
-| Données de transport | Mocks en base, puis arrêts et passages réels Naolib ; itinéraires simulés | équipe |
+| Données de transport | APIs externes (Naolib GTFS/GTFS-RT, Open Data Nantes, IGN…) avec cache NoSQL et repli sur données simulées | imposé + équipe |
 | Identité | Jeton JWT anonyme, sans compte ni mot de passe | équipe |
-| Lancement | Docker Compose, un Dockerfile par service | équipe |
+| Lancement | Docker Compose, un Dockerfile par service | imposé + équipe |
+| Tests API | Export Insomnia couvrant les 4 services (REST et GraphQL) | imposé |
 | Emplacement | Front dans `front/`, back dans `backend/` (services dans `backend/services/`) | équipe |
-| Base | Un serveur PostgreSQL, une base par service | **proposé** |
+| Base | Un serveur MongoDB (NoSQL), une base par service, avec cache (TTL) et données calculées | imposé (NoSQL) + **proposé** |
 | Frameworks | FastAPI, Strawberry, Spring Boot, Spring for GraphQL | **proposé** |
 | Communication | Appels HTTP synchrones, uniquement vers `trajet` | **proposé, à confirmer** |
-| Pannes | Réponse dégradée quand c'est possible, sinon erreur claire (§7) | **proposé, à confirmer** |
+| Pannes | Réponse dégradée quand c'est possible (cache ou simulé), sinon erreur claire (§7) | **proposé, à confirmer** |
 | Démo | En local avec Docker Compose, pas d'hébergement | **proposé, à confirmer** |
 
-**Hors périmètre** : calcul réel d'itinéraires, récupération d'un profil perdu, envoi de notifications,
+**Hors périmètre** : moteur complet de routage transport en commun (OpenTripPlanner), récupération d'un profil perdu, envoi de notifications,
 modération des signalements, file de messages (RabbitMQ, Kafka), Kubernetes.
 
 ### Approches écartées
@@ -32,8 +33,10 @@ modération des signalements, file de messages (RabbitMQ, Kafka), Kubernetes.
 | Back dans `src/back` | `src/` est compilé par l'outillage TypeScript du front |
 | 5ᵉ service « compteur éco » | Partagerait toutes ses données avec `profil` |
 | Un dépôt par service | Quatre dépôts à synchroniser pour 4 personnes et 5 semaines |
-| Moteur d'itinéraires réel (OpenTripPlanner) | Trop de travail pour le délai |
-| Une base PostgreSQL par conteneur | Plus lourd, sans bénéfice visible ici |
+| Moteur d'itinéraires complet (OpenTripPlanner) | Trop de travail pour le délai |
+| PostgreSQL (base relationnelle) | Écarté : la consigne impose une base NoSQL pour les données, le cache et les données calculées |
+| Une instance MongoDB par conteneur | Plus lourd, sans bénéfice visible ici (4 bases isolées sur un même serveur suffisent) |
+| Redis en plus de MongoDB | Un second moteur alourdit l'infrastructure ; les index TTL de MongoDB couvrent le cache. Évolution possible |
 | JWT signé par clé asymétrique (RS256) | Plus sûr, car seul `profil` pourrait émettre des jetons, mais demande de distribuer une clé publique. Évolution possible |
 
 ## 2. Architecture
@@ -51,17 +54,18 @@ flowchart LR
     signalements -->|"trajet en cours, lignes proches"| trajet
     profil -->|"CO₂ d'un trajet"| trajet
 
-    trajet --> dbt[("base trajet")]
-    activites --> dba[("base activites")]
-    signalements --> dbs[("base signalements")]
-    profil --> dbp[("base profil")]
+    trajet --> dbt[("MongoDB : trajet<br/>données + cache TTL")]
+    activites --> dba[("MongoDB : activites<br/>catalogue + roue")]
+    signalements --> dbs[("MongoDB : signalements<br/>expiration TTL")]
+    profil --> dbp[("MongoDB : profil<br/>profils + stats calculées")]
 
-    trajet -.->|"arrêts, temps réel"| naolib["Naolib<br/>GTFS et GTFS-RT"]
+    trajet -.->|"arrêts, temps réel, vélos, distances"| ext["APIs externes<br/>Naolib, Open Data Nantes, IGN"]
     front -.->|"fond de carte"| tiles["OpenFreeMap"]
 ```
 
 - `trajet` n'appelle aucun autre service : il n'y a pas de cycle.
-- Les quatre bases sont dans un même serveur PostgreSQL, avec un utilisateur par base.
+- Les quatre bases sont dans un même serveur **MongoDB (NoSQL)**, avec un utilisateur dédié par base.
+- La base NoSQL stocke les documents métier, le **cache des APIs externes** (collections avec index TTL) et les **données calculées** (CO₂ économisé, itinéraires enrichis, classements agrégés).
 - La passerelle ne fait que router et répondre 503 si un service est arrêté.
 - Un service qui appelle `trajet` retransmet le jeton de l'utilisateur.
 
@@ -75,7 +79,8 @@ backend/
     README.md                règles communes
     trajet/  activites/  signalements/  profil/
   gateway/default.conf       routes de /api
-  infra/postgres/init.sql    création des 4 bases
+  infra/mongo/init.js        création des 4 bases et utilisateurs
+  insomnia.json              export Insomnia pour tester les 4 services
   docker-compose.yml
   .env.example
   SPEC.md
@@ -127,7 +132,7 @@ Responsabilité : réseau, passages, itinéraires, trajets, lieux, et **calcul d
 Règles :
 - Itinéraires simulés : si le couple départ/arrivée est inconnu, le scénario par défaut est renvoyé avec les noms demandés et `source: "simule"`.
 - `co2SavedGrams` = max(0, 193 g/km × distance − CO₂ émis). 193 g/km est déjà la valeur utilisée par le front pour la voiture.
-- Naolib : import des arrêts et des lignes depuis le GTFS, sans les horaires théoriques (460 Mo). Les passages viennent du GTFS-RT, gardé 30 s en cache.
+- APIs externes et cache NoSQL : import des arrêts et des lignes depuis le GTFS Naolib, sans les horaires théoriques (460 Mo). Les appels externes temps réel ou calculés (passages GTFS-RT gardés 30 s, disponibilités Bicloo/P+R Open Data Nantes, itinéraires/distances IGN) sont mis en cache dans la collection MongoDB `api_cache` via un index TTL.
 - `trajet` convertit les identifiants : `T1` ↔ `FR_NAOLIB:Line:1`, `commerce` ↔ `FR_NAOLIB:StopPlace:20`.
 
 ### 4.2 `activites` (GraphQL, Python)
@@ -196,7 +201,7 @@ Responsabilité : signalements des usagers et problèmes affichés dans Infos.
 
 Règles :
 - Un signalement de même type sur la même ligne depuis moins de 2 h rejoint le problème existant ; sinon il en crée un.
-- Un problème créé par les usagers expire 2 h après son dernier signalement.
+- Un problème créé par les usagers expire 2 h après son dernier signalement (suppression automatique via un index TTL MongoDB sur `expiresAt`).
 - `/issues/types` couvre désormais les 9 types : aujourd'hui, Affluence, Panne, Propreté et Autre seraient invisibles dans Infos.
 
 ### 4.4 `profil` (GraphQL, Java)
@@ -265,31 +270,32 @@ sequenceDiagram
 
 Le CO₂ est crédité au choix du trajet, comme le front le fait déjà pour les activités. Détecter que le trajet a vraiment été fait est hors périmètre.
 
-## 5. Modèles de données
+## 5. Modèles de données (NoSQL — MongoDB)
 
-`user_id` est le `sub` du JWT. Ce n'est pas une clé étrangère, car les utilisateurs sont dans une autre base.
+Chaque service possède sa propre base MongoDB. `userId` est le `sub` du JWT (pas de référence croisée entre bases). Les collections marquées *(cache TTL)* exploitent un index TTL MongoDB (`expireAfterSeconds: 0` sur `expiresAt`) pour purger automatiquement les entrées périmées.
 
-| Service | Table | Colonnes principales |
+| Service | Collection | Champs principaux et index |
 |---|---|---|
-| trajet | `line` | `code` PK, `mode`, `color`, `name`, `naolib_id` |
-| | `stop` | `id` PK, `name`, `lng`, `lat`, `naolib_id` |
-| | `stop_line` | `stop_id`, `line_code`, `direction`, `simulated_times` |
-| | `itinerary` | `id` PK, `from_name`, `to_name`, `duration`, `co2_grams`, `distance_km`, `payload` (JSON : étapes, tracé) |
-| | `trip` | `id` PK, `user_id`, `itinerary_id` FK, `from_name`, `to_name`, `co2_saved_grams`, `created_at` |
-| | `saved_place` | `id` PK, `user_id`, `kind`, `label`, `address` |
-| | `place_search` | `id` PK, `user_id`, `title`, `sub`, `searched_at` |
-| activites | `category` | `name` PK, `fg`, `bg` |
-| | `activity` | `id` PK, `category` FK, `name`, `address`, `lng`, `lat`, `tags`, autres champs du front |
-| | `wheel_state` | `user_id` PK, `wheel`, `outing`, `spins_used`, `spins_day`, réglages |
-| | `draw` | `id` PK, `user_id`, `activity_id` FK, `status`, `created_at` |
-| signalements | `report_type` | `id` PK, `label` |
-| | `issue` | `id` PK, `line`, `type_id` FK, `title`, `summary`, `cause`, `info`, `created_at`, `expires_at` |
-| | `report` | `id` PK, `issue_id` FK, `user_id`, `created_at`, unique (`issue_id`, `user_id`) |
-| profil | `app_user` | `id` PK, `pseudo`, `fav_lines`, `fav_stops`, `issue_filters`, `trip_alerts`, `created_at` |
-| | `history_item` | `id` PK, `user_id` FK, `kind`, `title`, `sub`, `created_at` |
-| | `eco_credit` | `trip_id` PK, `user_id` FK, `grams`, `created_at` |
+| trajet | `lines` | `_id` (`code`), `mode`, `color`, `name`, `naolibId` |
+| | `stops` | `_id`, `name`, `location` (GeoJSON Point, index `2dsphere`), `naolibId`, `lines` (`[{ lineCode, direction, simulatedTimes }]`) |
+| | `itineraries` | `_id`, `fromName`, `toName`, `duration`, `co2Grams`, `distanceKm`, `steps`, `geometry`, `source`, `computedAt` |
+| | `trips` | `_id`, `userId`, `itineraryId`, `fromName`, `toName`, `co2SavedGrams` *(calculé)*, `createdAt` (index `{ userId, createdAt }`) |
+| | `saved_places` | `_id`, `userId`, `kind`, `label`, `address` |
+| | `place_searches` | `_id`, `userId`, `title`, `sub`, `searchedAt` |
+| | `api_cache` *(cache TTL)* | `_id` (clé de requête : ex. `naolib:gtfs-rt`, `bicloo:stations`, `ign:route:...`), `source`, `payload`, `fetchedAt`, `expiresAt` (index TTL : 30 s GTFS-RT, 2–5 min temps réel, 24 h routage/géocodage) |
+| activites | `categories` | `_id` (`name`), `fg`, `bg` |
+| | `activities` | `_id`, `category`, `name`, `address`, `location` (GeoJSON Point), `tags`, autres champs du front |
+| | `wheel_states` | `_id` (`userId`), `wheel`, `outing`, `outingDeparture`, `outingDurations`, `spinsUsed`, `spinsDay`, `activityFilters`, `maxDistanceKm`, `searches`, `draws` (`[{ id, activityId, status, at }]`) |
+| | `external_cache` *(cache TTL, optionnel)* | `_id` (ex. `meteo:nantes`, `nantes:events`), `payload`, `fetchedAt`, `expiresAt` |
+| signalements | `report_types` | `_id`, `label` |
+| | `issues` | `_id`, `line`, `typeId`, `title`, `summary`, `cause`, `info`, `reporters` (`[userId]` pour l'unicité), `reportCount`, `createdAt`, `updatedAt`, `expiresAt` (index TTL 2 h après le dernier signalement) |
+| | `traffic_cache` *(cache TTL, optionnel)* | `_id` (ex. `nantes:info-trafic`), `payload`, `fetchedAt`, `expiresAt` |
+| profil | `users` | `_id` (`userId`), `pseudo`, `favLines`, `favStops`, `issueFilters`, `tripAlerts` (objet embarqué), `createdAt` |
+| | `history_items` | `_id`, `userId`, `kind`, `title`, `sub`, `at` (index `{ userId, at }`) |
+| | `eco_credits` | `_id` (`tripId`, unicité du crédit par trajet), `userId`, `grams` *(calculé)*, `month` (`YYYY-MM`), `createdAt` |
+| | `leaderboard_cache` *(données calculées + TTL)* | `_id` (`YYYY-MM`), `topUsers`, `computedAt`, `expiresAt` (agrégation mensuelle mise en cache) |
 
-Le trajet en cours est le dernier `trip` de l'utilisateur. Les compteurs, rangs et classements sont calculés depuis `eco_credit`.
+Le trajet en cours est le dernier document `trips` de l'utilisateur. Les compteurs, rangs et classements sont calculés par agrégation MongoDB depuis `eco_credits` (et mis en cache dans `leaderboard_cache`).
 
 ## 6. Ce qui change dans le front
 
@@ -321,7 +327,7 @@ Appels entre services : délai maximal de 2 s, pas de nouvel essai automatique.
 
 | Panne | Comportement |
 |---|---|
-| Naolib | Passages simulés avec `source: "simule"` |
+| APIs externes (Naolib, IGN…) | Dernière réponse en cache NoSQL si présente, sinon données simulées avec `source: "simule"` |
 | `trajet`, vu par `signalements` | `/reports/lines` ne renvoie que les favoris |
 | `trajet`, vu par `activites` | Catalogue et roue fonctionnent ; `launchOuting` renvoie `TRAJET_UNAVAILABLE` |
 | `trajet`, vu par `profil` | `validateTrips` renvoie `TRAJET_UNAVAILABLE`, rien n'est crédité ; le front peut réessayer sans double crédit |
@@ -334,13 +340,13 @@ Une personne par service. Celle de `trajet` ne prend pas l'infrastructure, son s
 | Étape | Période | Contenu |
 |---|---|---|
 | 0 | fin décembre | Socle et squelettes ; fusion des deux branches front |
-| 1 | 4 au 10 janvier | Bases, données des mocks, tous les endpoints de lecture |
+| 1 | 4 au 10 janvier | Bases MongoDB (collections + index TTL), données des mocks, tous les endpoints de lecture |
 | 2 | 11 au 17 janvier | Écritures : profil, trajet choisi, roue, signalement ; appels entre services |
-| 3 | 18 au 24 janvier | Branchement du front ; Naolib en temps réel dans `trajet` |
-| 4 | 25 janvier au rendu | Pannes, tests de bout en bout, démo. Aucune nouvelle fonction |
+| 3 | 18 au 24 janvier | Branchement du front ; APIs externes (Naolib temps réel, Open Data Nantes, IGN…) et cache NoSQL dans `trajet` |
+| 4 | 25 janvier au rendu | Pannes, tests de bout en bout, export Insomnia, démo. Aucune nouvelle fonction |
 
 Dans l'étape 2, `POST /trips` et `createProfile` passent en premier : les autres en dépendent.
-Si le retard dépasse quelques jours, Naolib est la première chose à retirer, car les données simulées suffisent à la démo.
+L'utilisation d'APIs externes étant une contrainte du sujet, conserver au minimum un appel réel (ex. Naolib / Open Data Nantes) avec cache NoSQL et repli simulé en cas de panne.
 
 ## 9. Couverture : endpoint du front → service
 
