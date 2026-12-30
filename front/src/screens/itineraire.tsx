@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { ArrowUpDown, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Clock, Footprints, Leaf, LocateFixed, Route } from 'lucide-react'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { ArrowUpDown, ChevronLeft, ChevronRight, Clock, Footprints, Leaf, LocateFixed, Route } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { BlurFade } from '@/components/ui/blur-fade'
-import { Callout, ListCard, RoundButton, Row, Screen, Segments, TopBar, bigButton } from '@/components/app/kit'
+import { Callout, ListCard, RoundButton, Row, Screen, SectionTitle, Segments, TopBar, bigButton } from '@/components/app/kit'
 import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
@@ -147,9 +147,9 @@ export function ItineraireSaisie() {
         {/* bouton invisible : « Entrée » valide le formulaire depuis n'importe quel champ */}
         <button type="submit" hidden />
       </form>
-      <h2 className="text-[17px] font-semibold">
+      <SectionTitle>
         {typed ? 'Suggestions' : 'Historique'} · {active === 'from' ? 'départ' : 'arrivée'}
-      </h2>
+      </SectionTitle>
       <QueryState queries={[history]} />
       <ListCard>
         {offerPosition && (
@@ -176,6 +176,14 @@ const co2 = (grams: number) => (grams < 1000 ? `${grams.toLocaleString('fr-FR')}
 /** Élément de `list` qui minimise `key` (le premier en cas d'égalité). */
 const minBy = <T,>(list: T[], key: (x: T) => number) => list.reduce<T | undefined>((best, x) => (best === undefined || key(x) < key(best) ? x : best), undefined)
 
+type When = { kind: 'depart' | 'arrivee'; day: number; h: number; m: number }
+/** Départ à l'heure actuelle, arrondie aux 5 minutes suivantes. */
+const departNow = (): When => {
+  const now = new Date()
+  const total = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 5) * 5
+  return { kind: 'depart', day: Math.floor(total / 1440), h: Math.floor(total / 60) % 24, m: total % 60 }
+}
+
 /* B2 + B3 · Résultats et choix de l'heure */
 export function ItineraireResultats() {
   const navigate = useNavigate()
@@ -192,12 +200,19 @@ export function ItineraireResultats() {
   const greenest = minBy(transit, (it) => it.co2Grams)
   // CO₂ évité en marchant plutôt qu'en prenant le trajet le plus rapide
   const walkSaving = walk && fastest ? fastest.co2Grams - walk.co2Grams : 0
-  const [when, setWhen] = useState<{ kind: 'depart' | 'arrivee'; day: number; h: number; m: number } | null>(null)
+  // l'heure choisie suit l'entrée d'historique : on la retrouve en revenant d'un trajet
+  const location = useLocation()
+  const when = (location.state as { when?: When | null } | null)?.when ?? null
+  const setWhen = (next: When | null) => navigate(`${location.pathname}${location.search}`, { replace: true, state: { when: next } })
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [draft, setDraft] = useState({ kind: 'arrivee' as 'depart' | 'arrivee', day: 0, h: 10, m: 10 })
+  const [draft, setDraft] = useState<When>(departNow)
+  const openPicker = () => {
+    setDraft(when ?? departNow())
+    setPickerOpen(true)
+  }
 
   const shift = (delta: number) => {
-    const base = when ?? { kind: 'depart' as const, day: 0, h: new Date().getHours(), m: Math.round(new Date().getMinutes() / 5) * 5 }
+    const base = when ?? departNow()
     const total = (base.h * 60 + base.m + delta + 1440) % 1440
     setWhen({ ...base, h: Math.floor(total / 60), m: total % 60 })
   }
@@ -217,27 +232,30 @@ export function ItineraireResultats() {
       <OriginDestination
         from={from}
         to={to}
-        onSwap={() => setParams(routeQuery(to, from), { replace: true })}
+        onSwap={() => setParams(routeQuery(to, from), { replace: true, state: location.state })}
         onEdit={(field) => navigate(`/itineraire?${routeQuery(from, to, { edit: field })}`)}
       />
-      <div className="flex items-center gap-2 rounded-2xl border bg-card py-2 pr-2 pl-3">
-        <button type="button" onClick={() => setPickerOpen(true)} className="flex flex-1 items-center gap-2.5 text-left">
-          <Clock className="size-5 text-muted-foreground" />
-          <span>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card py-2 pr-3 pl-4">
+        <button type="button" onClick={openPicker} className="flex max-w-full flex-[1_0_auto] items-center gap-3 text-left">
+          <Clock className="size-5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0">
             <span className="block text-[11px] font-medium text-muted-foreground">Quand</span>
             <span className="block text-[15px] font-semibold">{label}</span>
           </span>
         </button>
-        <Button variant="outline" className="h-9 rounded-full" onClick={() => shift(-10)}>
-          −10 min
-        </Button>
-        <Button variant="outline" className="h-9 rounded-full" onClick={() => shift(10)}>
-          +10 min
-        </Button>
+        {/* passent à la ligne ensemble quand l'heure choisie est longue ou l'écran étroit */}
+        <span className="flex gap-2">
+          <Button variant="outline" className="h-9 rounded-full px-3.5" onClick={() => shift(-10)}>
+            −10 min
+          </Button>
+          <Button variant="outline" className="h-9 rounded-full px-3.5" onClick={() => shift(10)}>
+            +10 min
+          </Button>
+        </span>
       </div>
       <QueryState queries={[results]} />
       <Tabs defaultValue="transports">
-        <TabsList className="h-11 w-full rounded-xl">
+        <TabsList className="w-full rounded-xl group-data-horizontal/tabs:h-11">
           <TabsTrigger value="transports" className="rounded-lg text-[13px]">
             Transports
           </TabsTrigger>
@@ -245,7 +263,7 @@ export function ItineraireResultats() {
             À pied{walk && ` · ${hm(walk.duration)}`}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="transports" className="mt-3 flex flex-col gap-3">
+        <TabsContent value="transports" className="mt-2 flex flex-col gap-3">
           {transit.map((it, i) => {
             const isFastest = it === fastest
             const isGreenest = it === greenest
@@ -283,7 +301,7 @@ export function ItineraireResultats() {
             )
           })}
         </TabsContent>
-        <TabsContent value="pied" className="mt-3">
+        <TabsContent value="pied" className="mt-2">
           {walk && (
             <button type="button" onClick={() => choose(walk.id, walk.duration, ['à pied'])} className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
               <Footprints className="size-6 text-primary" />
@@ -318,10 +336,10 @@ export function ItineraireResultats() {
               onValueChange={(v) => v && setDraft((d) => ({ ...d, kind: v as 'depart' | 'arrivee' }))}
               className="w-full rounded-xl bg-muted p-1"
             >
-              <ToggleGroupItem value="depart" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-white">
+              <ToggleGroupItem value="depart" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
                 Départ
               </ToggleGroupItem>
-              <ToggleGroupItem value="arrivee" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-white">
+              <ToggleGroupItem value="arrivee" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
                 Arrivée
               </ToggleGroupItem>
             </ToggleGroup>
@@ -334,22 +352,19 @@ export function ItineraireResultats() {
                 <ChevronRight className="size-5" />
               </RoundButton>
             </div>
-            <div className="flex items-center justify-center gap-6 rounded-2xl bg-muted py-3">
-              {(['h', 'm'] as const).map((k, idx) => (
-                <div key={k} className="flex items-center gap-6">
-                  {idx === 1 && <span className="text-2xl font-bold">:</span>}
-                  <div className="flex flex-col items-center">
-                    <button type="button" aria-label={k === 'h' ? 'Heure suivante' : '5 minutes de plus'} onClick={() => setDraft((d) => (k === 'h' ? { ...d, h: (d.h + 1) % 24 } : { ...d, m: (d.m + 5) % 60 }))} className="p-1 text-muted-foreground">
-                      <ChevronUp className="size-5" />
-                    </button>
-                    <span className="rounded-xl bg-card px-4 py-1 text-2xl font-bold tabular-nums">{pad(draft[k])}</span>
-                    <button type="button" aria-label={k === 'h' ? 'Heure précédente' : '5 minutes de moins'} onClick={() => setDraft((d) => (k === 'h' ? { ...d, h: (d.h + 23) % 24 } : { ...d, m: (d.m + 55) % 60 }))} className="p-1 text-muted-foreground">
-                      <ChevronDown className="size-5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <label className="flex items-center justify-between gap-4 rounded-2xl bg-muted px-4 py-3 text-[15px] font-semibold">
+              {draft.kind === 'depart' ? 'Partir à' : 'Arriver à'}
+              {/* champ natif : le téléphone ouvre son propre sélecteur d'heure */}
+              <input
+                type="time"
+                value={`${pad(draft.h)}:${pad(draft.m)}`}
+                onChange={(e) => {
+                  const [h, m] = e.target.value.split(':').map(Number)
+                  if (e.target.value) setDraft((d) => ({ ...d, h, m }))
+                }}
+                className="h-12 rounded-xl bg-card px-4 text-2xl font-bold tabular-nums"
+              />
+            </label>
             <Button className={bigButton} onClick={() => {
                 setWhen(draft)
                 setPickerOpen(false)

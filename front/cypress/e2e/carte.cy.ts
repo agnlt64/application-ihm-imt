@@ -74,6 +74,24 @@ describe('Carte', () => {
       })
     })
 
+    ;[375, 430].forEach((width) => {
+      it(`les boutons ne cachent aucun nom d’arrêt à l’ouverture (${width} px)`, () => {
+        cy.viewport(width, 812)
+        cy.visitApp('/')
+        carte()
+        cy.get('[aria-label="Zoomer"]').then(([zoom]) => {
+          const controls = zoom.parentElement!.parentElement!.getBoundingClientRect()
+          cy.get('[aria-label^="Voir les horaires de l’arrêt"] span:last-child').should(($labels) => {
+            ;[...$labels].forEach((label) => {
+              const r = label.getBoundingClientRect()
+              const hidden = r.right > controls.left && r.left < controls.right && r.bottom > controls.top && r.top < controls.bottom
+              expect(hidden, `${label.textContent} caché`).to.eq(false)
+            })
+          })
+        })
+      })
+    })
+
     it('un trajet récent ouvre son détail', () => {
       cy.fixture<RecentTrip[]>('trips/recent').then(([trip]) => {
         cy.visitApp('/')

@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useData } from '@/api/data-provider'
-import type { HistoryItem, IssueType, TripAlerts, UserDefaults } from '@/api/types'
+import type { HistoryItem, IssueType, SavedPlace, TripAlerts, UserDefaults } from '@/api/types'
 
 export type { Draw, HistoryItem, HistoryKind } from '@/api/types'
 
 // État de l'application gardé sur l'appareil (pas de compte : cf. maquette, écran Compte).
 // Les valeurs initiales viennent de l'API (GET /me/defaults).
+
+/** Trajet démarré par l'utilisateur ; `step` est l'indice de l'étape en cours. */
+export type ActiveTrip = { id: string; to: string; segments: string[]; step: number }
 
 type State = UserDefaults & {
   onboarded: boolean
@@ -17,6 +20,9 @@ type State = UserDefaults & {
   outingDeparture?: string
   /** Durées personnalisées (en minutes) par activité dans « Ma sortie ». */
   outingDurations: Record<string, number>
+  /** Adresses modifiées sur l'appareil (absent = celles de l'API). */
+  savedPlaces?: SavedPlace[]
+  activeTrip?: ActiveTrip
 }
 
 const KEY = 'bougez-nantes-v2.1'
@@ -88,6 +94,16 @@ function useAppState() {
         set((s) => ({ favLines: s.favLines.includes(code) ? s.favLines.filter((c) => c !== code) : [...s.favLines, code] })),
       toggleFavStop: (id: string) =>
         set((s) => ({ favStops: s.favStops.includes(id) ? s.favStops.filter((c) => c !== id) : [...s.favStops, id] })),
+      /** Remet un élément retiré à sa place, sans toucher aux changements faits depuis. */
+      restore: (key: 'favLines' | 'favStops' | 'sortie', id: string, index: number) =>
+        set((s) => {
+          const list = s[key].filter((x) => x !== id)
+          list.splice(index, 0, id)
+          return { [key]: list }
+        }),
+      setPseudo: (pseudo: string) => set({ pseudo }),
+      setSavedPlaces: (savedPlaces: SavedPlace[]) => set({ savedPlaces }),
+      setActiveTrip: (activeTrip?: ActiveTrip) => set({ activeTrip }),
       setWheel: (wheel: string[]) => set({ wheel }),
       /**
        * Consomme un tirage et renvoie l'activité tirée (ou null si limite atteinte ou aucun candidat).

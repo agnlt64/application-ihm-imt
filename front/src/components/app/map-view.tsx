@@ -8,7 +8,7 @@ const MapCanvas = lazy(() => import('@/components/app/map-canvas'))
 /** Carte réelle (zoom, déplacement), avec la position, des arrêts et éventuellement un trajet. */
 export function MapView(props: MapCanvasProps) {
   return (
-    <section aria-label={props.label} className="absolute inset-0 bg-[#EEF1EC]">
+    <section aria-label={props.label} className="absolute inset-0 bg-[#EEF1EC] dark:bg-[#0C0C0C]">
       <MapBoundary>
         <Suspense fallback={null}>
           <MapCanvas {...props} />

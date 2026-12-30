@@ -34,7 +34,7 @@ export function Infos() {
           setDraft(issueFilters)
           setFilterOpen(true)
         }}
-        className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5 text-[15px] text-muted-foreground"
+        className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-4 text-[15px] text-muted-foreground"
       >
         <Funnel className="size-5" />
         <span className="flex-1 text-left">Filtrer les signalements utilisateurs</span>

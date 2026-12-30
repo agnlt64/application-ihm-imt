@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ChevronRight, Crown, Dices, History, KeyRound, Leaf, Medal, Route, RotateCcw, Search, Smartphone, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Crown, Dices, History, KeyRound, Leaf, Medal, Route, Search, Settings, Smartphone, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
 import { NumberTicker } from '@/components/ui/number-ticker'
 import { SparklesText } from '@/components/ui/sparkles-text'
 import { BlurFade } from '@/components/ui/blur-fade'
-import { ChipButton, ListCard, Screen, TopBar } from '@/components/app/kit'
+import { ChipButton, ListCard, RoundButton, Screen, TopBar } from '@/components/app/kit'
 import { QueryState } from '@/components/app/query-state'
 import { useStore, type HistoryKind } from '@/store'
 import { api } from '@/api/client'
@@ -52,28 +52,28 @@ function Co2Chart({ evolution }: { evolution: UserStats['evolution'] }) {
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label}>
-        <g stroke="#E3E6EB">
+        <g stroke="var(--border)">
           <path d={`M0 20H${W}M0 70H${W}M0 120H${W}`} />
         </g>
-        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="#2448C9" opacity=".08" />
-        <path d={line} stroke="#2448C9" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="var(--primary)" opacity=".08" />
+        <path d={line} stroke="var(--primary)" strokeWidth="3" fill="none" strokeLinecap="round" />
         {m && (
           <>
-            <path d={`M${x(m.t)} ${y(m.kg)} V${H} M0 ${y(m.kg)} H${x(m.t)}`} stroke="#5B6475" strokeWidth="1.5" strokeDasharray="4 4" />
-            <circle cx={x(m.t)} cy={y(m.kg)} r="6" fill="#fff" stroke="#2448C9" strokeWidth="3" />
+            <path d={`M${x(m.t)} ${y(m.kg)} V${H} M0 ${y(m.kg)} H${x(m.t)}`} stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="4 4" />
+            <circle cx={x(m.t)} cy={y(m.kg)} r="6" fill="var(--card)" stroke="var(--primary)" strokeWidth="3" />
           </>
         )}
       </svg>
-      {milestone && (
-        <span className="w-fit rounded-lg border bg-background px-2 py-1 text-[11px] text-muted-foreground">
-          {milestone.label} atteint · {shortDate(milestone.date)}
-        </span>
-      )}
       <div className="flex justify-between text-[11px] text-muted-foreground">
         {ticks.map((d) => (
           <span key={d.getTime()}>{dayMonth(d)}</span>
         ))}
       </div>
+      {milestone && (
+        <span className="w-fit rounded-lg border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+          {milestone.label} atteint · {shortDate(milestone.date)}
+        </span>
+      )}
     </>
   )
 }
@@ -81,7 +81,7 @@ function Co2Chart({ evolution }: { evolution: UserStats['evolution'] }) {
 /* G1 · Mon rang */
 export function Compte() {
   const navigate = useNavigate()
-  const { pseudo, co2BonusKg, reset } = useStore()
+  const { pseudo, co2BonusKg } = useStore()
   const stats = useQuery('me/stats', api.stats)
   const st = stats.data
   const totalCo2Kg = st ? Math.round((st.co2Kg + co2BonusKg) * 10) / 10 : 0
@@ -91,19 +91,22 @@ export function Compte() {
     <Screen>
       <div className="flex items-center gap-3">
         <span className="grid size-12 place-items-center rounded-full bg-secondary text-xl font-bold text-primary">{pseudo[0]?.toUpperCase()}</span>
-        <div className="flex-1">
-          <h1 className="text-xl font-bold">{pseudo}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold">{pseudo}</h1>
           <p className="flex items-center gap-1 text-[13px] text-muted-foreground">
             <Smartphone className="size-3.5" /> Profil enregistré sur cet appareil
           </p>
         </div>
+        <RoundButton aria-label="Réglages" onClick={() => navigate('/compte/reglages')}>
+          <Settings className="size-5" />
+        </RoundButton>
       </div>
 
       <QueryState queries={[stats]} />
       {st && (
         <>
           <BlurFade>
-            <section className="flex flex-col gap-2.5 rounded-[20px] bg-gradient-to-br from-[#2448C9] to-[#5C80F2] p-5 text-white">
+            <section className="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-[#2448C9] to-[#5C80F2] p-4 text-white">
               <div className="flex items-center gap-3">
                 <span className="grid size-12 place-items-center rounded-full bg-white/20">
                   <Medal className="size-6" />
@@ -158,17 +161,6 @@ export function Compte() {
         </span>
         <ChevronRight className="size-5 text-muted-foreground/60" />
       </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          reset()
-          navigate('/')
-        }}
-        className="flex items-center justify-center gap-2 py-2 text-[13px] font-semibold text-muted-foreground"
-      >
-        <RotateCcw className="size-4" /> Réinitialiser la démo
-      </button>
     </Screen>
   )
 }
@@ -192,11 +184,11 @@ export function Classement() {
               <span
                 className={cn(
                   'grid place-items-center rounded-full border-2 font-semibold',
-                  first ? 'size-[92px] border-primary bg-primary text-[17px] text-white' : 'size-[72px] bg-secondary text-[13px] text-primary',
+                  first ? 'size-[92px] border-primary bg-primary text-[17px] text-primary-foreground' : 'size-[72px] bg-secondary text-[13px] text-primary',
                 )}
               >
                 <span>
-                  <NumberTicker value={p.kg} className={first ? 'text-white' : 'text-primary'} /> kg
+                  <NumberTicker value={p.kg} className={first ? 'text-primary-foreground' : 'text-primary'} /> kg
                 </span>
               </span>
               <span className="text-[13px] font-semibold">
@@ -209,10 +201,10 @@ export function Classement() {
       <ListCard className="px-2">
         {entries.slice(3).map((p, i, arr) => (
           <div key={p.rank}>
-            {i > 0 && p.rank - arr[i - 1].rank > 1 && <p className="px-2 py-1 text-muted-foreground">…</p>}
+            {i > 0 && p.rank - arr[i - 1].rank > 1 && <p className="ml-2 w-8 py-1 text-center text-muted-foreground">…</p>}
             <div className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5', p.me && 'bg-secondary')}>
               <span className={cn('w-8 text-center text-[13px] font-semibold', p.me ? 'text-primary' : 'text-muted-foreground')}>{p.rank}</span>
-              <span className={cn('grid size-8 place-items-center rounded-full text-[13px] font-semibold', p.me ? 'bg-primary text-white' : 'bg-muted text-muted-foreground')}>
+              <span className={cn('grid size-8 place-items-center rounded-full text-[13px] font-semibold', p.me ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
                 {(p.me ? pseudo : p.name)[0]}
               </span>
               <span className={cn('flex-1 text-[15px]', p.me && 'font-semibold text-primary')}>{p.me ? `Moi (${pseudo})` : p.name}</span>
@@ -254,7 +246,7 @@ export function Historique() {
           </ChipButton>
         ))}
       </div>
-      <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5">
+      <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-4">
         <Search className="size-5 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans l’historique" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground" />
       </label>

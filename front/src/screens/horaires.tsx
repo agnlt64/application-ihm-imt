@@ -3,13 +3,14 @@ import { useNavigate, useParams } from 'react-router'
 import { CircleMinus, CirclePlus, Footprints, LocateFixed, MapPin, Moon, Search, Star, TriangleAlert } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { BlurFade } from '@/components/ui/blur-fade'
-import { Callout, ChipButton, IconBubble, LineChip, ListCard, RoundButton, Row, Screen, SectionTitle, TopBar } from '@/components/app/kit'
+import { Callout, ChipButton, IconBubble, LineBadge, LineChip, ListCard, RoundButton, Row, Screen, SectionTitle, TopBar } from '@/components/app/kit'
 import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
 import { useData } from '@/api/data-provider'
 import { useQuery } from '@/api/use-query'
-import type { Mode } from '@/api/types'
+import type { Mode, Stop } from '@/api/types'
+import { toastUndo } from '@/lib/undo'
 import { cn } from '@/lib/utils'
 
 type Tab = 'favoris' | Mode
@@ -20,27 +21,62 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'bus', label: 'Bus' },
 ]
 
+/** Prochain passage dans chaque direction. */
+function NextDepartures({ directions = [], withLine }: { directions?: Stop['directions']; withLine?: boolean }) {
+  return directions.map((d) => (
+    <span key={d.line + d.label} className="mt-1 flex items-center gap-1.5">
+      {withLine && <LineBadge code={d.line} />}
+      <span className="min-w-0 flex-1 truncate">{d.label}</span>
+      <span className="shrink-0 font-semibold text-primary">{d.times[0]} min</span>
+    </span>
+  ))
+}
+
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full active:bg-muted">
+      <CircleMinus className="size-[22px] text-destructive" />
+    </button>
+  )
+}
+
 /* C1 / C2 · Horaires : favoris ou lignes à proximité */
 export function Horaires() {
   const navigate = useNavigate()
-  const { favLines, favStops, toggleFavLine, toggleFavStop } = useStore()
+  const { favLines, favStops, toggleFavLine, toggleFavStop, restore } = useStore()
   const { lineByCode } = useData()
   const stops = useQuery('stops', api.stops)
   const nearby = useQuery('stops/nearby', api.nearby)
   const [tab, setTab] = useState<Tab>('favoris')
   const [q, setQ] = useState('')
+  // le retrait d'un favori n'apparaît qu'après « Modifier »
+  const [editing, setEditing] = useState(false)
   const match = (s: string) => s.toLowerCase().includes(q.toLowerCase())
+  const shownLines = favLines.filter((c) => match(c + lineByCode(c)?.name))
+  const shownStops = stops.data?.filter((s) => favStops.includes(s.id) && match(s.name)) ?? []
+
+  const removeLine = (code: string) => {
+    toggleFavLine(code)
+    toastUndo(`Ligne ${code} retirée des favoris`, () => restore('favLines', code, favLines.indexOf(code)))
+  }
+  const removeStop = (stop: Stop) => {
+    toggleFavStop(stop.id)
+    toastUndo(`${stop.name} retiré des favoris`, () => restore('favStops', stop.id, favStops.indexOf(stop.id)))
+  }
 
   return (
     <Screen>
       <h1 className="text-[28px] font-bold tracking-tight">Horaires</h1>
       <div className="relative">
-        <Search className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un arrêt / ligne" className="h-12 rounded-xl bg-card pl-11 text-[15px]" />
+        <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un arrêt / ligne" className="h-12 rounded-xl bg-card pl-[46px] text-[15px]" />
       </div>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="tablist">
         {TABS.map((t) => (
-          <ChipButton key={t.id} role="tab" aria-selected={tab === t.id} selected={tab === t.id} onClick={() => setTab(t.id)}>
+          <ChipButton key={t.id} role="tab" aria-selected={tab === t.id} selected={tab === t.id} onClick={() => {
+              setTab(t.id)
+              setEditing(false)
+            }}>
             {t.label}
           </ChipButton>
         ))}
@@ -49,59 +85,72 @@ export function Horaires() {
 
       {tab === 'favoris' ? (
         <>
-          <SectionTitle>Mes lignes</SectionTitle>
-          {favLines.filter((c) => match(c + lineByCode(c)?.name)).length ? (
+          <SectionTitle
+            action={
+              favLines.length + favStops.length > 0 && (
+                <button type="button" aria-pressed={editing} onClick={() => setEditing((e) => !e)} className="-my-2 -mr-2 h-11 px-2 text-[13px] font-semibold text-primary">
+                  {editing ? 'Terminer' : 'Modifier'}
+                </button>
+              )
+            }
+          >
+            Mes lignes
+          </SectionTitle>
+          {shownLines.length ? (
             <ListCard>
-              {favLines
-                .filter((c) => match(c + lineByCode(c)?.name))
-                .map((c) => (
+              {shownLines.map((c) => {
+                const near = nearby.data?.find((n) => n.line === c)
+                const departures = stops.data?.find((s) => s.id === near?.stopId)?.directions.filter((d) => d.line === c)
+                return (
                   <Row
                     key={c}
+                    onClick={!editing && near ? () => navigate(`/horaires/arret/${near.stopId}`) : undefined}
                     leading={<LineChip code={c} />}
                     title={lineByCode(c)?.name}
-                    trailing={
-                      <span className="flex items-center gap-3">
-                        <span className="text-[13px] font-semibold text-muted-foreground">{nearby.data?.find((n) => n.line === c)?.distance}</span>
-                        <button type="button" aria-label={`Retirer la ligne ${c} des favoris`} onClick={() => toggleFavLine(c)}>
-                          <CircleMinus className="size-[22px] text-destructive" />
-                        </button>
-                      </span>
+                    sub={
+                      <>
+                        {near && `${near.stop} · ${near.distance}`}
+                        {!editing && <NextDepartures directions={departures} />}
+                      </>
                     }
+                    trailing={editing && <RemoveButton label={`Retirer la ligne ${c} des favoris`} onClick={() => removeLine(c)} />}
+                    chevron={!editing && !!near}
                   />
-                ))}
+                )
+              })}
             </ListCard>
           ) : (
-            <p className="text-[13px] text-muted-foreground">Aucune ligne favorite. Ajoutez-en depuis les onglets Tramway, Vélo ou Bus avec ⊕.</p>
+            <p className="text-[13px] text-muted-foreground">
+              {favLines.length ? 'Aucune ligne favorite ne correspond.' : 'Aucune ligne favorite. Ajoutez-en depuis les onglets Tramway, Vélo ou Bus avec ⊕.'}
+            </p>
           )}
           <SectionTitle>Mes arrêts</SectionTitle>
-          <ListCard>
-            {stops.data?.filter((s) => favStops.includes(s.id) && match(s.name)).map((s) => (
-              <Row
-                key={s.id}
-                onClick={() => navigate(`/horaires/arret/${s.id}`)}
-                leading={<IconBubble icon={MapPin} size="sm" />}
-                title={s.name}
-                sub={s.lines.join(' · ')}
-                trailing={
-                  <span className="flex items-center gap-3">
-                    <span className="text-[13px] font-semibold text-muted-foreground">{s.distance}</span>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Retirer l’arrêt ${s.name} des favoris`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleFavStop(s.id)
-                      }}
-                    >
-                      <CircleMinus className="size-[22px] text-destructive" />
-                    </span>
-                  </span>
-                }
-              />
-            ))}
-          </ListCard>
-          <p className="text-[13px] text-muted-foreground">Appuyez sur ⊖ pour retirer un favori.</p>
+          {shownStops.length ? (
+            <ListCard>
+              {shownStops.map((s) => (
+                <Row
+                  key={s.id}
+                  onClick={editing ? undefined : () => navigate(`/horaires/arret/${s.id}`)}
+                  leading={<IconBubble icon={MapPin} size="sm" />}
+                  title={s.name}
+                  sub={
+                    <>
+                      {s.distance}
+                      {!editing && <NextDepartures directions={s.directions} withLine />}
+                    </>
+                  }
+                  trailing={editing && <RemoveButton label={`Retirer l’arrêt ${s.name} des favoris`} onClick={() => removeStop(s)} />}
+                  chevron={!editing}
+                />
+              ))}
+            </ListCard>
+          ) : (
+            stops.data && (
+              <p className="text-[13px] text-muted-foreground">
+                {favStops.length ? 'Aucun arrêt favori ne correspond.' : 'Aucun arrêt favori. Ajoutez-en avec l’étoile, depuis les horaires d’un arrêt.'}
+              </p>
+            )
+          )}
         </>
       ) : (
         <BlurFade key={tab} className="flex flex-col gap-4">
@@ -186,9 +235,9 @@ export function Arret() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {d.times.map((t, j) => (
-                <div key={t} className={cn('flex flex-col items-center rounded-xl py-2.5', j === 0 ? 'bg-primary text-white' : 'bg-muted')}>
+                <div key={t} className={cn('flex flex-col items-center rounded-xl py-2.5', j === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
                   <span className={cn('font-semibold', j === 0 ? 'text-[17px]' : 'text-[15px]')}>{t} min</span>
-                  <span className={cn('text-[11px] font-medium', j === 0 ? 'text-white/85' : 'text-muted-foreground')}>{j === 0 ? 'temps réel' : 'prévu'}</span>
+                  <span className={cn('text-[11px] font-medium', j === 0 ? 'text-primary-foreground/85' : 'text-muted-foreground')}>{j === 0 ? 'temps réel' : 'prévu'}</span>
                 </div>
               ))}
             </div>

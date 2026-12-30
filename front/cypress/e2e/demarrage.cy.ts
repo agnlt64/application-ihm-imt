@@ -54,4 +54,25 @@ describe('Démarrage et accueil', () => {
     cy.contains('button', 'Réessayer').click()
     cy.contains('Rechercher un itinéraire')
   })
+
+  it('modifie puis supprime un lieu enregistré, avec annulation', () => {
+    cy.fixture<SavedPlace[]>('places/saved').then(([place]) => {
+      const menu = `[aria-label="Modifier ou supprimer ${place.label}"]`
+      cy.visitApp('/')
+      cy.get(menu).click()
+      cy.location('pathname').should('eq', '/')
+      cy.contains('[role=dialog] label', 'Adresse').find('input').should('have.value', place.address).clear().type('3 rue Crébillon')
+      cy.contains('[role=dialog] button', 'Enregistrer').click()
+      // la durée de l'ancienne adresse n'est plus affichée
+      cy.contains('button', place.label).should('contain', '3 rue Crébillon').and('not.contain', `${place.duration} min`)
+
+      cy.reload()
+      cy.contains('button', place.label).should('contain', '3 rue Crébillon')
+      cy.get(menu).click()
+      cy.contains('[role=dialog] button', 'Supprimer').click()
+      cy.get(menu).should('not.exist')
+      cy.contains('[data-sonner-toast]', place.label).contains('button', 'Annuler').click()
+      cy.get(menu).should('exist')
+    })
+  })
 })

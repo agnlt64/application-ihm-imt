@@ -145,37 +145,55 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    /* Mêmes teintes que la maquette, assombries ; le bleu est éclairci pour rester lisible en texte */
+    color-scheme: dark;
+    --background: #0D1119;
+    --foreground: #F2F4F8;
+    --card: #171D29;
+    --card-foreground: #F2F4F8;
+    --popover: #1B2230;
+    --popover-foreground: #F2F4F8;
+    --primary: #9DB4FF;
+    --primary-foreground: #0D1530;
+    --secondary: #222D4D;
+    --secondary-foreground: #9DB4FF;
+    --muted: #232B3A;
+    --muted-foreground: #A4AEC0;
+    --accent: #222D4D;
+    --accent-foreground: #9DB4FF;
+    --destructive: #FF9A90;
+    --border: #2D3647;
+    --input: #3A455A;
+    --ring: #9DB4FF;
+    --success: #6BD699;
+    --success-soft: #12332A;
+    --warning: #F2BE5C;
+    --warning-soft: #3A2D14;
+    --danger: #FF9A90;
+    --danger-soft: #43201F;
+    --chart-1: #9DB4FF;
+    --chart-2: #6BD699;
+    --chart-3: #F2BE5C;
+    --chart-4: #C9A4F5;
+    --chart-5: #FF9A90;
+    --sidebar: #171D29;
+    --sidebar-foreground: #F2F4F8;
+    --sidebar-primary: #9DB4FF;
+    --sidebar-primary-foreground: #0D1530;
+    --sidebar-accent: #222D4D;
+    --sidebar-accent-foreground: #9DB4FF;
+    --sidebar-border: #2D3647;
+    --sidebar-ring: #9DB4FF;
+}
+
+/* Couleurs d'une catégorie d'activité, fournies par l'API pour un fond clair (cf. categoryColors dans kit.tsx) */
+.categorie {
+  background: var(--categorie-bg);
+  color: var(--categorie-fg);
+}
+.dark .categorie {
+  background: color-mix(in srgb, var(--categorie-fg) 32%, var(--card));
+  color: color-mix(in srgb, var(--categorie-fg) 40%, white);
 }
 
 @layer base {
@@ -199,6 +217,9 @@ html, body, #app {
 body {
   background: #DCE1E8;
   -webkit-tap-highlight-color: transparent;
+}
+.dark body {
+  background: #05070C;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router'
 import {
   Bike,
@@ -45,7 +45,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
 export function Screen({ children, tabs = true, className }: { children: ReactNode; tabs?: boolean; className?: string }) {
   return (
     <>
-      <main className={cn('no-scrollbar flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),16px)] pb-6', className)}>
+      <main className={cn('no-scrollbar flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),16px)] pb-6', !tabs && 'pb-[max(env(safe-area-inset-bottom),24px)]', className)}>
         <div className="flex flex-col gap-4">{children}</div>
       </main>
       {tabs && <TabBar />}
@@ -161,8 +161,9 @@ export function Row({ leading, title, sub, trailing, onClick, chevron, className
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  // plus proche du contenu qu'il annonce que de ce qui précède
   return (
-    <div className="flex items-center justify-between">
+    <div className="mt-2 -mb-1.5 flex items-center justify-between gap-3">
       <h2 className="text-[17px] font-semibold">{children}</h2>
       {action}
     </div>
@@ -260,13 +261,16 @@ export const ACTIVITY_ICON: Record<ActivityIcon, LucideIcon> = {
   film: Film,
 }
 
+/** Couleurs de la catégorie, adaptées au thème par la classe `categorie` (cf. index.css). */
+export const categoryColors = ({ fg, bg }: { fg: string; bg: string }) => ({ '--categorie-fg': fg, '--categorie-bg': bg }) as CSSProperties
+
 export function CategoryTile({ category, icon, size = 36, round }: { category: Category; icon: ActivityIcon; size?: number; round?: boolean }) {
   const Icon = ACTIVITY_ICON[icon] ?? CircleDot
   const s = useData().categoryStyle(category)
   return (
     <span
-      className={cn('grid shrink-0 place-items-center', round ? 'rounded-full' : 'rounded-[10px]')}
-      style={{ width: size, height: size, background: s.bg, color: s.fg }}
+      className={cn('categorie grid shrink-0 place-items-center', round ? 'rounded-full' : 'rounded-[10px]')}
+      style={{ width: size, height: size, ...categoryColors(s) }}
     >
       <Icon style={{ width: size / 2, height: size / 2 }} />
     </span>
@@ -276,7 +280,7 @@ export function CategoryTile({ category, icon, size = 36, round }: { category: C
 export function CategoryTag({ category }: { category: Category }) {
   const s = useData().categoryStyle(category)
   return (
-    <span className="rounded-md px-1.5 py-0.5 text-[11px] font-medium" style={{ background: s.bg, color: s.fg }}>
+    <span className="categorie rounded-md px-1.5 py-0.5 text-[11px] font-medium" style={categoryColors(s)}>
       {category}
     </span>
   )
