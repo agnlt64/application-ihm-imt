@@ -12,6 +12,7 @@ import { Arret, Horaires } from '@/screens/horaires'
 import { InfoDetail, Infos } from '@/screens/infos'
 import { SignalerLigne, SignalerType } from '@/screens/signaler'
 import { Activites, MaSortie, ModifierRoue, RechercheActivite, Roue } from '@/screens/activites'
+import { Reglages } from '@/screens/reglages'
 import { Classement, Compte, Historique } from '@/screens/compte'
 
 /** Au premier lancement, on montre l'écran de bienvenue (retour utilisateur V2). */
@@ -73,6 +74,7 @@ export function App() {
               <Route path="/activites/roue/modifier" element={<ModifierRoue />} />
               <Route path="/activites/sortie" element={<MaSortie />} />
               <Route path="/compte" element={<Compte />} />
+              <Route path="/compte/reglages" element={<Reglages />} />
               <Route path="/compte/classement" element={<Classement />} />
               <Route path="/compte/historique" element={<Historique />} />
               <Route path="*" element={<Navigate to="/" replace />} />

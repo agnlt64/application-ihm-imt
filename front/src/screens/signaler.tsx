@@ -57,19 +57,21 @@ export function SignalerType() {
 export function SignalerLigne() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { addHistory } = useStore()
+  const { addHistory, activeTrip } = useStore()
   const { lineByCode } = useData()
   const types = useQuery('reports/types', api.reportTypes)
   const reportLines = useQuery('reports/lines', api.reportLines)
   const [picked, setLine] = useState<string>()
   const [q, setQ] = useState('')
+  const [details, setDetails] = useState('')
   const type = types.data?.find((t) => t.id === params.get('type')) ?? types.data?.[0]
-  // par défaut : la ligne la plus pertinente (trajet en cours)
-  const line = picked ?? reportLines.data?.[0]?.line
+  // rien n'est coché d'avance, sauf si l'utilisateur a démarré un trajet sur une seule de ces lignes
+  const riding = (reportLines.data ?? []).filter((l) => activeTrip?.segments.includes(l.line))
+  const line = picked ?? (riding.length === 1 ? riding[0].line : undefined)
   const lines = (reportLines.data ?? []).filter((l) => (l.line + lineByCode(l.line)?.name).toLowerCase().includes(q.toLowerCase()))
   const groups = [...new Set(lines.map((l) => l.group))]
 
-  if (!type || !line)
+  if (!type || !reportLines.data)
     return (
       <Screen tabs={false}>
         <TopBar title="Signaler un problème" sub="Étape 2 sur 2 · Quelle ligne ?" />
@@ -79,7 +81,9 @@ export function SignalerLigne() {
   const Icon = ICONS[type.id] ?? Ellipsis
 
   const confirm = () => {
-    addHistory({ kind: 'signalement', title: `${type.label} signalé · ${line}`, sub: 'Signalement · en attente de confirmation' })
+    if (!line) return
+    const note = details.trim()
+    addHistory({ kind: 'signalement', title: `${type.label} signalé · ${line}`, sub: `Signalement · en attente de confirmation${note && ` · « ${note} »`}` })
     confetti({ particleCount: 80, spread: 70, origin: { y: 0.8 }, colors: ['#2448C9', '#F5C518', '#12803F'] })
     toast.success('Merci, c’est envoyé !', { description: `${type.label} sur la ligne ${line}. Il apparaîtra dans Infos.` })
     navigate('/', { replace: true })
@@ -97,7 +101,7 @@ export function SignalerLigne() {
         <Search className="size-5 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une ligne" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground" />
       </label>
-      <RadioGroup value={line} onValueChange={setLine} className="gap-0 rounded-2xl border bg-card px-4 py-1">
+      <RadioGroup value={line ?? ''} aria-label="Ligne concernée" onValueChange={setLine} className="gap-0 rounded-2xl border bg-card px-4 py-1">
         {groups.map((g) => (
           <div key={g}>
             <p className="pt-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{g}</p>
@@ -114,8 +118,19 @@ export function SignalerLigne() {
         ))}
       </RadioGroup>
       <p className="text-[13px] text-muted-foreground">Ordre : trajet en cours, lignes proches, favoris, puis les autres.</p>
-      <Button className={bigButton} onClick={confirm}>
-        Confirmer le signalement
+      <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
+        Description (facultatif)
+        <textarea
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
+          maxLength={200}
+          rows={3}
+          placeholder="Ce qui se passe, l’arrêt ou la direction…"
+          className="resize-none rounded-xl border bg-card px-3.5 py-3 text-[15px] font-normal text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
+        />
+      </label>
+      <Button className={bigButton} disabled={!line} onClick={confirm}>
+        {line ? `Confirmer le signalement · ${line}` : 'Choisissez une ligne'}
       </Button>
     </Screen>
   )

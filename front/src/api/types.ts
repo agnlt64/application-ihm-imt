@@ -114,7 +114,7 @@ export type Trip = {
 
 export type RecentTrip = { id: string; from: string; to: string; segments: string[]; duration: number }
 
-export type SavedPlace = { id: string; kind: 'home' | 'school' | 'work' | 'other'; label: string; address: string; duration: number }
+export type SavedPlace = { id: string; kind: 'home' | 'school' | 'work' | 'other'; label: string; address: string; /** Absente pour une adresse saisie sur l'appareil. */ duration?: number }
 
 export type Place = { title: string; sub: string }
 

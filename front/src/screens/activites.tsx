@@ -61,6 +61,7 @@ import {
   optimizeOutingOrder,
 } from '@/lib/activities'
 import { hm } from '@/lib/format'
+import { toastUndo } from '@/lib/undo'
 import { cn } from '@/lib/utils'
 
 const km = (n: number) => `${n.toLocaleString('fr-FR')} km`
@@ -875,7 +876,7 @@ export function Roue() {
 /* F6 · Ma sortie : horaire modifiable, réordonnancement, optimisation, trajets multimodaux & CO₂ réel */
 export function MaSortie() {
   const navigate = useNavigate()
-  const { sortie, removeFromSortie, setSortie, clearSortie, launchSortie, outingDeparture, setOutingDeparture, outingDurations, setOutingDuration } = useStore()
+  const { sortie, removeFromSortie, restore, setSortie, clearSortie, launchSortie, outingDeparture, setOutingDeparture, outingDurations, setOutingDuration } = useStore()
   const { outing } = useData().config
   const position = useQuery('me/position', api.position)
   const byId = useSafeActivity()
@@ -920,6 +921,11 @@ export function MaSortie() {
     setSortie(next)
   }
 
+  const removeStep = (a: Activity) => {
+    removeFromSortie(a.id)
+    toastUndo(`${a.shortName} retiré de votre sortie`, () => restore('sortie', a.id, sortie.indexOf(a.id)))
+  }
+
   const optimize = () => {
     const optimized = optimizeOutingOrder(steps, position.data?.position)
     setSortie(optimized)
@@ -960,7 +966,7 @@ export function MaSortie() {
                 aria-label="Vider la sortie"
                 onClick={() => {
                   clearSortie()
-                  toast('Sortie vidée')
+                  toastUndo('Sortie vidée', () => setSortie(sortie))
                 }}
               >
                 <Trash2 className="size-4 text-destructive" />
@@ -1071,7 +1077,7 @@ export function MaSortie() {
                           </button>
                         </>
                       )}
-                      <button type="button" aria-label={`Retirer ${a.name}`} onClick={() => removeFromSortie(a.id)} className="grid size-7 place-items-center rounded-md hover:bg-muted">
+                      <button type="button" aria-label={`Retirer ${a.name}`} onClick={() => removeStep(a)} className="grid size-7 place-items-center rounded-md hover:bg-muted">
                         <X className="size-[18px] text-muted-foreground" />
                       </button>
                     </div>

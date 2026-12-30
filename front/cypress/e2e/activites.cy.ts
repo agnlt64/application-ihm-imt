@@ -116,4 +116,24 @@ describe('Activités', () => {
     cy.location('pathname').should('eq', '/activites/roue')
     cy.get(`svg[aria-label^="Roue de ${wheel.length + 1} activités"]`).should('contain', extra.shortName)
   })
+
+  it('vider la sortie ou retirer une étape peut s’annuler', function () {
+    const activities: Activity[] = this.activities
+    const sortie = ['musee', 'bowling', 'cinema']
+    const names = sortie.map((id) => activities.find((a) => a.id === id)!.name)
+    const expectSteps = (expected: string[]) =>
+      cy.get('[aria-label^="Retirer "]').should(($b) => expect([...$b].map((b) => b.getAttribute('aria-label'))).to.deep.eq(expected.map((n) => `Retirer ${n}`)))
+    cy.visitApp('/activites/sortie', { onboarded: true, sortie })
+    expectSteps(names)
+
+    cy.get('[aria-label="Vider la sortie"]').click()
+    cy.contains('Aucune étape pour l’instant')
+    cy.contains('[data-sonner-toast]', 'Sortie vidée').contains('button', 'Annuler').click()
+    expectSteps(names)
+
+    cy.get(`[aria-label="Retirer ${names[1]}"]`).click()
+    expectSteps([names[0], names[2]])
+    cy.contains('[data-sonner-toast]', 'retiré de votre sortie').contains('button', 'Annuler').click()
+    expectSteps(names)
+  })
 })

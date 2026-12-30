@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
-import { BellRing, Briefcase, Clock, Compass, Dices, Ellipsis, Footprints, GraduationCap, House, Leaf, MapPin, Route, Search, TriangleAlert, User, X, type LucideIcon } from 'lucide-react'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { BellRing, ChevronRight, Clock, Compass, Dices, Ellipsis, Footprints, Leaf, MapPin, Navigation, Route, Search, TriangleAlert, User, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { Ripple } from '@/components/ui/ripple'
@@ -8,17 +10,17 @@ import { ShimmerButton } from '@/components/ui/shimmer-button'
 import { MapWithPanel, type PanelSnap } from '@/components/app/map-panel'
 import { MapView, ReportDiamond } from '@/components/app/map-view'
 import { IconBubble, LineChip, RoundButton, Row, Segments, TabBar, WALK_COLOR, bigButton } from '@/components/app/kit'
+import { PLACE_ICON, SavedPlaceDrawer, useSavedPlaces } from '@/components/app/saved-places'
 import { QueryState } from '@/components/app/query-state'
 import { TripAlertsButton, TripAlertsDrawer, TripAlertsSummary, alertStops, alertedPlaces } from '@/components/app/trip-alerts'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
 import { useData } from '@/api/data-provider'
 import { useQuery } from '@/api/use-query'
-import type { LngLat, SavedPlace } from '@/api/types'
+import type { LngLat, SavedPlace, TripStep } from '@/api/types'
 import { distance, hm } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-const PLACE_ICON: Record<SavedPlace['kind'], LucideIcon> = { home: House, school: GraduationCap, work: Briefcase, other: MapPin }
 const resultsFor = (to: string) => `/itineraire/resultats?to=${encodeURIComponent(to)}`
 
 /* A0 · Bienvenue (premier lancement) — retour « but premier de l'appli pas clair » */
@@ -95,7 +97,9 @@ export function Accueil() {
   const [snap, setSnap] = useState<PanelSnap>('moitie')
   const position = useQuery('me/position', api.position)
   const stops = useQuery('stops', api.stops)
-  const saved = useQuery('places/saved', api.savedPlaces)
+  const { activeTrip } = useStore()
+  const { query: saved, places } = useSavedPlaces()
+  const [editedPlace, setEditedPlace] = useState<SavedPlace | null>(null)
   const recent = useQuery('places/recent', api.recentPlaces)
   const trips = useQuery('trips/recent', api.recentTrips)
 
@@ -130,17 +134,36 @@ export function Accueil() {
         }
       >
             <QueryState queries={[position, stops, saved, recent, trips]} />
-            {!!saved.data?.length && (
+            {activeTrip && (
+              <button type="button" onClick={() => navigate(`/trajet/${activeTrip.id}`)} className="flex items-center gap-3 rounded-2xl bg-primary px-3.5 py-2.5 text-left text-white">
+                <Navigation className="size-5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] text-white/85">Trajet en cours</span>
+                  <span className="block truncate text-[15px] font-semibold">Vers {activeTrip.to}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0" />
+              </button>
+            )}
+            {!!places.length && (
               <div>
-                {saved.data.map((p) => (
-                  <Row
-                    key={p.id}
-                    onClick={() => navigate(resultsFor(p.address))}
-                    leading={<IconBubble icon={PLACE_ICON[p.kind] ?? MapPin} />}
-                    title={p.label}
-                    sub={`${p.duration} min · ${p.address}`}
-                    trailing={<Ellipsis className="size-5 text-muted-foreground" />}
-                  />
+                {places.map((p) => (
+                  <div key={p.id} className="flex items-center">
+                    <Row
+                      onClick={() => navigate(resultsFor(p.address))}
+                      leading={<IconBubble icon={PLACE_ICON[p.kind] ?? MapPin} />}
+                      title={p.label}
+                      sub={p.duration ? `${p.duration} min · ${p.address}` : p.address}
+                      className="min-w-0 flex-1"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Modifier ou supprimer ${p.label}`}
+                      onClick={() => setEditedPlace(p)}
+                      className="-mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted"
+                    >
+                      <Ellipsis className="size-5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -179,6 +202,7 @@ export function Accueil() {
             )}
       </MapWithPanel>
       <TabBar />
+      <SavedPlaceDrawer place={editedPlace} onClose={() => setEditedPlace(null)} />
     </>
   )
 }
@@ -197,12 +221,21 @@ export function TrajetEnCours() {
   )
 }
 
+/** Ce qu'il faut faire depuis une étape : marcher, puis éventuellement monter dans une ligne. */
+function instruction(step: TripStep, next: TripStep) {
+  const walk = step.walk && `marcher ${hm(step.walk.minutes)}`
+  const ride = step.line && `prendre ${step.line} ${step.direction ?? ''}`.trim()
+  const text = [walk, ride].filter(Boolean).join(', puis ') || 'continuer'
+  return `${text[0].toUpperCase()}${text.slice(1)} jusqu’à ${next.place}`
+}
+
 /* A3 · Accueil avec le trajet choisi : tracé sur la carte et étapes */
 export function TrajetChoisi() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { lineByCode } = useData()
-  const { tripAlerts, setTripAlerts } = useStore()
+  const { tripAlerts, setTripAlerts, activeTrip, setActiveTrip } = useStore()
+  const location = useLocation()
   const trip = useQuery(`trips/${id}`, () => api.trip(id))
   const [snap, setSnap] = useState<PanelSnap>('moitie')
   const [focus, setFocus] = useState<{ position: LngLat }>()
@@ -216,6 +249,18 @@ export function TrajetChoisi() {
   useEffect(() => {
     if (staleAlerts) setTripAlerts({ enabled: false, leadMinutes: tripAlerts.leadMinutes })
   }, [staleAlerts, setTripAlerts, tripAlerts.leadMinutes])
+
+  // la dernière étape est l'arrivée : il n'y a plus rien à y faire
+  const lastStep = steps.length - 2
+  const current = activeTrip?.id === id && steps.length > 1 ? Math.min(activeTrip.step, lastStep) : null
+  const goToStep = (step: number) => {
+    if (!trip.data) return
+    setActiveTrip({ id, to: trip.data.to, segments: trip.data.segments, step })
+    setFocus({ position: steps[step].position })
+    setSnap('moitie')
+  }
+  // « default » : écran ouvert directement, sans page précédente dans l'app
+  const close = () => (location.key === 'default' ? navigate('/') : navigate(-1))
 
   return (
     <>
@@ -237,10 +282,11 @@ export function TrajetChoisi() {
         }
         header={
           <div className="flex items-center gap-3">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <QueryState queries={[trip]} />
               {trip.data && (
                 <>
+                  <h1 className="truncate text-[17px] leading-tight font-semibold">Vers {trip.data.to}</h1>
                   <div className="flex items-baseline gap-2.5">
                     <span className="text-xl font-bold">{hm(trip.data.duration)}</span>
                     <span className="text-[13px] font-semibold text-muted-foreground">
@@ -260,16 +306,50 @@ export function TrajetChoisi() {
               )}
             </div>
             {stopsForAlerts.length > 0 && <TripAlertsButton active={alerted.length > 0} onClick={() => setAlertsOpen(true)} />}
-            <RoundButton aria-label="Fermer le trajet" onClick={() => navigate('/')}>
+            <RoundButton aria-label="Fermer le trajet" onClick={close}>
               <X className="size-5" />
             </RoundButton>
           </div>
         }
       >
             {alerted.length > 0 && <TripAlertsSummary count={alerted.length} leadMinutes={tripAlerts.leadMinutes} onClick={() => setAlertsOpen(true)} />}
+            {trip.data && steps.length > 1 && current === null && (
+              <Button className={cn(bigButton, 'shrink-0')} onClick={() => goToStep(0)}>
+                <Navigation className="size-5" /> Démarrer
+              </Button>
+            )}
+            {current !== null && (
+              <section aria-label="Étape en cours" className="flex shrink-0 flex-col gap-3 rounded-2xl bg-secondary p-4">
+                <div aria-live="polite">
+                  <p className="text-[13px] font-semibold text-primary">
+                    Étape {current + 1} sur {lastStep + 1}
+                  </p>
+                  <p className="text-[17px] leading-snug font-semibold">{instruction(steps[current], steps[current + 1])}</p>
+                </div>
+                <Button
+                  className={bigButton}
+                  onClick={() => {
+                    if (current < lastStep) return goToStep(current + 1)
+                    setActiveTrip(undefined)
+                    toast.success(`Vous êtes arrivé à destination : ${trip.data!.to}`)
+                    navigate('/')
+                  }}
+                >
+                  {current < lastStep ? 'Étape suivante' : 'Je suis arrivé'}
+                </Button>
+                <div className="flex justify-between text-[13px] font-semibold text-muted-foreground">
+                  <button type="button" disabled={current === 0} onClick={() => goToStep(current - 1)} className="-my-2 h-11 disabled:opacity-40">
+                    Étape précédente
+                  </button>
+                  <button type="button" onClick={() => setActiveTrip(undefined)} className="-my-2 h-11">
+                    Arrêter le trajet
+                  </button>
+                </div>
+              </section>
+            )}
             <ol className="pt-2">
               {steps.map((s, i) => (
-                <li key={i} className="flex gap-3">
+                <li key={i} aria-current={i === current ? 'step' : undefined} className={cn('flex gap-3', current !== null && i < current && 'opacity-50')}>
                   <span className="w-10 shrink-0 text-[13px] font-semibold">{s.time}</span>
                   <span className="flex flex-col items-center">
                     <span className="size-3 rounded-full border-[3px] bg-card" style={{ borderColor: s.color ?? '#101828' }} />

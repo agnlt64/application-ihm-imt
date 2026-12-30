@@ -15,6 +15,8 @@ setWorkerUrl(workerUrl)
 const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL ?? 'https://tiles.openfreemap.org/styles/positron'
 const HOME_ZOOM = 15
 const STEP_ZOOM = 16
+/** Décale la position hors de la colonne de boutons, qui cacherait les arrêts proches. */
+const CONTROLS_OFFSET = -32
 /** En dessous de ce zoom, les noms d'arrêts se chevaucheraient. */
 const LABEL_ZOOM = 13.5
 
@@ -147,7 +149,7 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
         const bounds = points.reduce((b, p) => b.extend(p), new LngLatBounds(points[0], points[0]))
         map.fitBounds(bounds, { padding, duration, maxZoom: STEP_ZOOM })
       } else if (position) {
-        map.easeTo({ center: position, zoom: HOME_ZOOM, offset: [0, -bottomInset / 2], duration })
+        map.easeTo({ center: position, zoom: HOME_ZOOM, offset: [CONTROLS_OFFSET, -bottomInset / 2], duration })
       }
     },
     [map, trip, position, bottomInset],

@@ -50,4 +50,55 @@ describe('Compte', () => {
       history.forEach((h: HistoryItem) => cy.contains(h.title).should(h.kind === 'signalement' ? 'exist' : 'not.exist'))
     })
   })
+
+  describe('réglages', () => {
+    it('modifie le pseudo', () => {
+      cy.visitApp('/compte')
+      cy.get('[aria-label="Réglages"]').click()
+      cy.location('pathname').should('eq', '/compte/reglages')
+      cy.get('#reglage-pseudo').clear()
+      cy.contains('button', 'Enregistrer').should('be.disabled')
+      cy.get('#reglage-pseudo').type('Nouveau{enter}')
+      cy.contains('Pseudo enregistré')
+      cy.get('[aria-label="Retour"]').click()
+      cy.contains('h1', 'Nouveau')
+    })
+
+    it('ajoute une adresse, visible sur l’accueil', () => {
+      cy.visitApp('/compte/reglages')
+      cy.contains('button', 'Ajouter une adresse').click()
+      cy.contains('[role=dialog] button', 'Enregistrer').should('be.disabled')
+      cy.contains('[role=dialog] label', 'Nom').find('input').type('Piscine')
+      cy.contains('[role=dialog] label', 'Adresse').find('input').type('Petit Port')
+      cy.contains('[role=dialog] button', 'Enregistrer').click()
+      cy.contains('button', 'Piscine').should('contain', 'Petit Port')
+      cy.visit('/')
+      cy.contains('button', 'Piscine').click()
+      cy.wait('@itineraries').its('request.query.to').should('eq', 'Petit Port')
+    })
+
+    it('le délai de notification choisi est proposé sur un trajet', () => {
+      cy.visitApp('/compte/reglages')
+      cy.contains('[role=radio]', '5 min avant').click()
+      cy.visit('/trajet/t1-c6')
+      cy.get('[aria-label="Notifications d’arrivée"]').click()
+      cy.contains('[role=dialog] [role=radio]', '5 min avant').should('have.attr', 'aria-checked', 'true')
+    })
+
+    it('demande confirmation avant de réinitialiser', () => {
+      cy.fixture<UserDefaults>('me/defaults').then(({ pseudo }) => {
+        cy.visitApp('/compte/reglages', { onboarded: true, pseudo: 'Testeur' })
+        cy.contains('button', 'Réinitialiser la démo').click()
+        cy.contains('[role=dialog] button', 'Garder mes données').click()
+        cy.get('[role=dialog]').should('not.exist')
+        cy.get('#reglage-pseudo').should('have.value', 'Testeur')
+
+        cy.contains('button', 'Réinitialiser la démo').click()
+        cy.contains('[role=dialog] button', 'Tout réinitialiser').click()
+        cy.location('pathname').should('eq', '/')
+        cy.visit('/compte')
+        cy.contains('h1', pseudo)
+      })
+    })
+  })
 })

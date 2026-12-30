@@ -116,4 +116,38 @@ describe('Itinéraires', () => {
       cy.contains(`Ma position → Commerce`).parent().should('contain', `${transit[0].duration} min`)
     })
   })
+
+  describe('choix de l’heure', () => {
+    const at = (h: number, m: number) => cy.clock(new Date(2026, 5, 10, h, m).getTime(), ['Date'])
+
+    it('s’ouvre sur l’heure actuelle, puis sur celle déjà choisie', () => {
+      at(17, 42)
+      cy.visitApp('/itineraire/resultats?to=Commerce')
+      cy.contains('button', 'Quand').click()
+      cy.get('[role=dialog] input[type=time]').should('have.value', '17:45').type('18:20')
+      cy.contains('[role=dialog] button', 'Valider').click()
+      cy.contains('button', 'Quand').should('contain', 'Départ aujourd’hui à 18:20').click()
+      cy.get('[role=dialog] input[type=time]').should('have.value', '18:20')
+      cy.contains('[role=dialog] button', 'Partir maintenant').click()
+      cy.contains('button', 'Quand').should('contain', 'Maintenant')
+    })
+
+    it('passe au lendemain quand l’arrondi dépasse minuit', () => {
+      at(23, 58)
+      cy.visitApp('/itineraire/resultats?to=Commerce')
+      cy.contains('button', 'Quand').click()
+      cy.get('[role=dialog]').should('contain', 'Demain').find('input[type=time]').should('have.value', '00:00')
+    })
+
+    it('est conservée en revenant d’un trajet', () => {
+      at(9, 0)
+      cy.visitApp('/itineraire/resultats?to=Commerce')
+      cy.contains('button', '+10 min').click()
+      cy.contains('button', 'Quand').should('contain', '09:10')
+      cy.contains('button', 'Recommandé').click()
+      cy.get('[aria-label="Fermer le trajet"]').click()
+      cy.location('pathname').should('eq', '/itineraire/resultats')
+      cy.contains('button', 'Quand').should('contain', '09:10')
+    })
+  })
 })
