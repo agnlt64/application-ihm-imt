@@ -1,0 +1,105 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# Un nouveau push sur une PR annule l'exécution précédente, devenue inutile.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  front:
+    name: Front (build + Cypress)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - name: Cache du binaire Cypress
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('front/package-lock.json') }}
+      - run: npm ci
+      # npm peut bloquer le script postinstall de Cypress : on installe le binaire explicitement.
+      - run: npx cypress install
+      - run: npm run build
+      - run: npm run typecheck:e2e
+      - run: npm run test:e2e
+      - name: Captures des tests en échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-screenshots
+          path: front/cypress/screenshots
+          if-no-files-found: ignore
+
+  python:
+    name: Service ${{ matrix.service }} (pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [activites, trajet]
+    defaults:
+      run:
+        working-directory: backend/services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.12.21 # même version que les Dockerfile
+          enable-cache: true
+          cache-dependency-glob: backend/services/${{ matrix.service }}/uv.lock
+      - run: uv sync --locked --python 3.14
+      - run: uv run --no-sync pytest
+
+  java:
+    name: Service ${{ matrix.service }} (Maven)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [profil, signalements]
+    defaults:
+      run:
+        working-directory: backend/services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: backend/services/${{ matrix.service }}/pom.xml
+      - run: mvn -B verify
+
+  # Seul check à rendre obligatoire dans la protection de branche : il reste valable
+  # quand on ajoute un service. `always()` est nécessaire, car un job sauté compte comme réussi.
+  tests-ok:
+    name: Tests OK
+    if: always()
+    needs: [front, python, java]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier que tous les tests ont réussi
+        env:
+          ALL_PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+        run: test "$ALL_PASSED" = "true"
