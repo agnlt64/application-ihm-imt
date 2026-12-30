@@ -69,11 +69,11 @@ export function SavedPlaceDrawer({ place, onClose }: { place: SavedPlace | 'nouv
         >
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
             Nom
-            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Travail, salle de sport…" className="h-12 rounded-xl text-[15px] font-normal text-foreground" />
+            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Travail, salle de sport…" className="h-12 rounded-xl px-4 text-[15px] font-normal text-foreground" />
           </label>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground">
             Adresse
-            <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Rue, arrêt ou lieu" className="h-12 rounded-xl text-[15px] font-normal text-foreground" />
+            <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Rue, arrêt ou lieu" className="h-12 rounded-xl px-4 text-[15px] font-normal text-foreground" />
           </label>
           <Button type="submit" className={bigButton} disabled={!label.trim() || !address.trim()}>
             Enregistrer

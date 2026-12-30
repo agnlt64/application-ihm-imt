@@ -64,16 +64,16 @@ function Co2Chart({ evolution }: { evolution: UserStats['evolution'] }) {
           </>
         )}
       </svg>
-      {milestone && (
-        <span className="w-fit rounded-lg border bg-background px-2 py-1 text-[11px] text-muted-foreground">
-          {milestone.label} atteint · {shortDate(milestone.date)}
-        </span>
-      )}
       <div className="flex justify-between text-[11px] text-muted-foreground">
         {ticks.map((d) => (
           <span key={d.getTime()}>{dayMonth(d)}</span>
         ))}
       </div>
+      {milestone && (
+        <span className="w-fit rounded-lg border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+          {milestone.label} atteint · {shortDate(milestone.date)}
+        </span>
+      )}
     </>
   )
 }
@@ -106,7 +106,7 @@ export function Compte() {
       {st && (
         <>
           <BlurFade>
-            <section className="flex flex-col gap-2.5 rounded-[20px] bg-gradient-to-br from-[#2448C9] to-[#5C80F2] p-5 text-white">
+            <section className="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-[#2448C9] to-[#5C80F2] p-4 text-white">
               <div className="flex items-center gap-3">
                 <span className="grid size-12 place-items-center rounded-full bg-white/20">
                   <Medal className="size-6" />
@@ -201,7 +201,7 @@ export function Classement() {
       <ListCard className="px-2">
         {entries.slice(3).map((p, i, arr) => (
           <div key={p.rank}>
-            {i > 0 && p.rank - arr[i - 1].rank > 1 && <p className="px-2 py-1 text-muted-foreground">…</p>}
+            {i > 0 && p.rank - arr[i - 1].rank > 1 && <p className="ml-2 w-8 py-1 text-center text-muted-foreground">…</p>}
             <div className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5', p.me && 'bg-secondary')}>
               <span className={cn('w-8 text-center text-[13px] font-semibold', p.me ? 'text-primary' : 'text-muted-foreground')}>{p.rank}</span>
               <span className={cn('grid size-8 place-items-center rounded-full text-[13px] font-semibold', p.me ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
@@ -246,7 +246,7 @@ export function Historique() {
           </ChipButton>
         ))}
       </div>
-      <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5">
+      <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-4">
         <Search className="size-5 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans l’historique" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground" />
       </label>

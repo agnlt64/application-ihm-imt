@@ -92,12 +92,12 @@ export function SignalerLigne() {
   return (
     <Screen tabs={false}>
       <TopBar title="Signaler un problème" sub="Étape 2 sur 2 · Quelle ligne ?" />
-      <button type="button" onClick={() => navigate(-1)} className="flex items-center gap-2 rounded-xl bg-secondary px-3 py-2 text-primary">
+      <button type="button" onClick={() => navigate(-1)} className="flex items-center gap-2 rounded-xl bg-secondary px-4 py-2 text-primary">
         <Icon className="size-[18px]" />
         <span className="flex-1 text-left text-[15px] font-semibold">{type.label}</span>
         <span className="text-[13px] font-semibold">Modifier</span>
       </button>
-      <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5">
+      <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-4">
         <Search className="size-5 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une ligne" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground" />
       </label>
@@ -126,7 +126,7 @@ export function SignalerLigne() {
           maxLength={200}
           rows={3}
           placeholder="Ce qui se passe, l’arrêt ou la direction…"
-          className="resize-none rounded-xl border bg-card px-3.5 py-3 text-[15px] font-normal text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
+          className="resize-none rounded-xl border bg-card px-4 py-3 text-[15px] font-normal text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
         />
       </label>
       <Button className={bigButton} disabled={!line} onClick={confirm}>

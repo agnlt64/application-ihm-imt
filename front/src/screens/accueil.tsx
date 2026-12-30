@@ -35,8 +35,8 @@ export function Bienvenue() {
     { icon: Leaf, title: 'CO₂ économisé', sub: 'Suivez votre impact et votre rang' },
   ]
   return (
-    <main className="no-scrollbar flex flex-1 flex-col gap-5 overflow-y-auto bg-card px-7 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),24px)]">
-      <div className="relative -mx-7 -mt-2 grid h-44 place-items-center overflow-hidden">
+    <main className="no-scrollbar flex flex-1 flex-col gap-5 overflow-y-auto bg-card px-7 [&>*]:shrink-0 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),24px)]">
+      <div className="relative -mx-7 -mt-[max(env(safe-area-inset-top),24px)] grid h-44 place-items-center overflow-hidden">
         <Ripple mainCircleSize={96} numCircles={5} className="[&>div]:border-primary/40 [&>div]:bg-primary/10" />
         <span className="relative grid size-16 place-items-center rounded-[20px] bg-primary text-primary-foreground shadow-lg">
           <Route className="size-8" />
@@ -72,8 +72,8 @@ export function Bienvenue() {
           Votre pseudo (pas de compte à créer)
         </label>
         <div className="relative">
-          <User className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input id="pseudo" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-xl bg-background pl-11 text-[15px]" />
+          <User className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input id="pseudo" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-xl bg-background pl-[46px] text-[15px]" />
         </div>
       </div>
       <ShimmerButton
@@ -126,7 +126,7 @@ export function Accueil() {
           <button
             type="button"
             onClick={() => navigate('/itineraire')}
-            className="flex h-12 w-full items-center gap-2.5 rounded-xl border bg-background px-3.5 text-[15px] text-muted-foreground"
+            className="flex h-12 w-full items-center gap-2.5 rounded-xl border bg-background px-4 text-[15px] text-muted-foreground"
           >
             <Search className="size-5" />
             Rechercher un itinéraire
@@ -135,7 +135,7 @@ export function Accueil() {
       >
             <QueryState queries={[position, stops, saved, recent, trips]} />
             {activeTrip && (
-              <button type="button" onClick={() => navigate(`/trajet/${activeTrip.id}`)} className="flex items-center gap-3 rounded-2xl bg-primary px-3.5 py-2.5 text-left text-primary-foreground">
+              <button type="button" onClick={() => navigate(`/trajet/${activeTrip.id}`)} className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-2.5 text-left text-primary-foreground">
                 <Navigation className="size-5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] text-primary-foreground/85">Trajet en cours</span>
@@ -170,7 +170,7 @@ export function Accueil() {
             <button
               type="button"
               onClick={() => navigate('/activites')}
-              className="flex items-center gap-3 rounded-2xl bg-secondary px-3.5 py-2.5 text-left"
+              className="flex items-center gap-3 rounded-2xl bg-secondary px-4 py-2.5 text-left"
             >
               <span className="grid size-9 place-items-center rounded-[10px] bg-primary text-primary-foreground">
                 <Dices className="size-[18px]" />
@@ -182,7 +182,7 @@ export function Accueil() {
             </button>
             <div className="h-px bg-border" />
             {recent.data?.map((r) => (
-              <Row key={r.title} onClick={() => navigate(resultsFor(r.title))} leading={<Clock className="size-5 text-muted-foreground" />} title={r.title} sub={r.sub} className="py-2" />
+              <Row key={r.title} onClick={() => navigate(resultsFor(r.title))} leading={<span className="grid size-9 shrink-0 place-items-center"><Clock className="size-5 text-muted-foreground" /></span>} title={r.title} sub={r.sub} className="py-2" />
             ))}
             {!!trips.data?.length && (
               <>
@@ -287,7 +287,7 @@ export function TrajetChoisi() {
               {trip.data && (
                 <>
                   <h1 className="truncate text-[17px] leading-tight font-semibold">Vers {trip.data.to}</h1>
-                  <div className="flex items-baseline gap-2.5">
+                  <div className="mt-1 flex items-baseline gap-2.5">
                     <span className="text-xl font-bold">{hm(trip.data.duration)}</span>
                     <span className="text-[13px] font-semibold text-muted-foreground">
                       {trip.data.depart} → {trip.data.arrive}

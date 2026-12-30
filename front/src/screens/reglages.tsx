@@ -37,7 +37,7 @@ export function Reglages() {
       <TopBar title="Réglages" sub="Enregistrés sur cet appareil" />
 
       <form
-        className="flex flex-col gap-2"
+        className="mt-2 flex flex-col gap-2.5"
         onSubmit={(e) => {
           e.preventDefault()
           setPseudo(trimmed)
@@ -49,8 +49,8 @@ export function Reglages() {
           Pseudo
         </label>
         <div className="flex gap-2">
-          <Input id="reglage-pseudo" value={name} maxLength={20} autoComplete="nickname" onChange={(e) => setName(e.target.value)} className="h-12 flex-1 rounded-xl bg-card text-[15px]" />
-          <Button type="submit" className="h-12 rounded-xl" disabled={!trimmed || trimmed === pseudo}>
+          <Input id="reglage-pseudo" value={name} maxLength={20} autoComplete="nickname" onChange={(e) => setName(e.target.value)} className="h-12 flex-1 rounded-xl bg-card px-4 text-[15px]" />
+          <Button type="submit" className="h-12 rounded-xl px-4" disabled={!trimmed || trimmed === pseudo}>
             Enregistrer
           </Button>
         </div>

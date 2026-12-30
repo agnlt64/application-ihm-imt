@@ -45,7 +45,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
 export function Screen({ children, tabs = true, className }: { children: ReactNode; tabs?: boolean; className?: string }) {
   return (
     <>
-      <main className={cn('no-scrollbar flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),16px)] pb-6', className)}>
+      <main className={cn('no-scrollbar flex-1 overflow-y-auto px-5 pt-[max(env(safe-area-inset-top),16px)] pb-6', !tabs && 'pb-[max(env(safe-area-inset-bottom),24px)]', className)}>
         <div className="flex flex-col gap-4">{children}</div>
       </main>
       {tabs && <TabBar />}
@@ -161,8 +161,9 @@ export function Row({ leading, title, sub, trailing, onClick, chevron, className
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  // plus proche du contenu qu'il annonce que de ce qui précède
   return (
-    <div className="flex items-center justify-between">
+    <div className="mt-2 -mb-1.5 flex items-center justify-between gap-3">
       <h2 className="text-[17px] font-semibold">{children}</h2>
       {action}
     </div>

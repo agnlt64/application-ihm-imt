@@ -7,7 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { BlurFade } from '@/components/ui/blur-fade'
-import { Callout, ListCard, RoundButton, Row, Screen, Segments, TopBar, bigButton } from '@/components/app/kit'
+import { Callout, ListCard, RoundButton, Row, Screen, SectionTitle, Segments, TopBar, bigButton } from '@/components/app/kit'
 import { QueryState } from '@/components/app/query-state'
 import { useStore } from '@/store'
 import { api } from '@/api/client'
@@ -147,9 +147,9 @@ export function ItineraireSaisie() {
         {/* bouton invisible : « Entrée » valide le formulaire depuis n'importe quel champ */}
         <button type="submit" hidden />
       </form>
-      <h2 className="text-[17px] font-semibold">
+      <SectionTitle>
         {typed ? 'Suggestions' : 'Historique'} · {active === 'from' ? 'départ' : 'arrivée'}
-      </h2>
+      </SectionTitle>
       <QueryState queries={[history]} />
       <ListCard>
         {offerPosition && (
@@ -235,24 +235,27 @@ export function ItineraireResultats() {
         onSwap={() => setParams(routeQuery(to, from), { replace: true, state: location.state })}
         onEdit={(field) => navigate(`/itineraire?${routeQuery(from, to, { edit: field })}`)}
       />
-      <div className="flex items-center gap-2 rounded-2xl border bg-card py-2 pr-2 pl-3">
-        <button type="button" onClick={openPicker} className="flex flex-1 items-center gap-2.5 text-left">
-          <Clock className="size-5 text-muted-foreground" />
-          <span>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card py-2 pr-3 pl-4">
+        <button type="button" onClick={openPicker} className="flex max-w-full flex-[1_0_auto] items-center gap-3 text-left">
+          <Clock className="size-5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0">
             <span className="block text-[11px] font-medium text-muted-foreground">Quand</span>
             <span className="block text-[15px] font-semibold">{label}</span>
           </span>
         </button>
-        <Button variant="outline" className="h-9 rounded-full" onClick={() => shift(-10)}>
-          −10 min
-        </Button>
-        <Button variant="outline" className="h-9 rounded-full" onClick={() => shift(10)}>
-          +10 min
-        </Button>
+        {/* passent à la ligne ensemble quand l'heure choisie est longue ou l'écran étroit */}
+        <span className="flex gap-2">
+          <Button variant="outline" className="h-9 rounded-full px-3.5" onClick={() => shift(-10)}>
+            −10 min
+          </Button>
+          <Button variant="outline" className="h-9 rounded-full px-3.5" onClick={() => shift(10)}>
+            +10 min
+          </Button>
+        </span>
       </div>
       <QueryState queries={[results]} />
       <Tabs defaultValue="transports">
-        <TabsList className="h-11 w-full rounded-xl">
+        <TabsList className="w-full rounded-xl group-data-horizontal/tabs:h-11">
           <TabsTrigger value="transports" className="rounded-lg text-[13px]">
             Transports
           </TabsTrigger>
@@ -260,7 +263,7 @@ export function ItineraireResultats() {
             À pied{walk && ` · ${hm(walk.duration)}`}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="transports" className="mt-3 flex flex-col gap-3">
+        <TabsContent value="transports" className="mt-2 flex flex-col gap-3">
           {transit.map((it, i) => {
             const isFastest = it === fastest
             const isGreenest = it === greenest
@@ -298,7 +301,7 @@ export function ItineraireResultats() {
             )
           })}
         </TabsContent>
-        <TabsContent value="pied" className="mt-3">
+        <TabsContent value="pied" className="mt-2">
           {walk && (
             <button type="button" onClick={() => choose(walk.id, walk.duration, ['à pied'])} className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
               <Footprints className="size-6 text-primary" />

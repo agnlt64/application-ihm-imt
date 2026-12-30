@@ -68,8 +68,8 @@ export function Horaires() {
     <Screen>
       <h1 className="text-[28px] font-bold tracking-tight">Horaires</h1>
       <div className="relative">
-        <Search className="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un arrêt / ligne" className="h-12 rounded-xl bg-card pl-11 text-[15px]" />
+        <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un arrêt / ligne" className="h-12 rounded-xl bg-card pl-[46px] text-[15px]" />
       </div>
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="tablist">
         {TABS.map((t) => (

@@ -155,7 +155,7 @@ function ActivityDetailDrawer({
                 )}
               </div>
 
-              <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3.5 py-2.5 text-[13px] font-semibold text-success">
+              <div className="flex items-center gap-2 rounded-xl bg-success-soft px-4 py-2.5 text-[13px] font-semibold text-success">
                 <Leaf className="size-[18px] shrink-0" />
                 <span>
                   Environ {co2Kg(savedKg)} de CO₂ économisés en transport (vs voiture)
@@ -273,12 +273,12 @@ export function Activites() {
         </RoundButton>
       </div>
 
-      <button type="button" onClick={() => navigate('/activites/recherche')} className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5 text-[15px] text-muted-foreground">
+      <button type="button" onClick={() => navigate('/activites/recherche')} className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-4 text-[15px] text-muted-foreground">
         <Search className="size-5" />
         Rechercher une activité, un lieu…
       </button>
 
-      <button type="button" onClick={() => navigate('/activites/roue')} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-primary px-3.5 py-3 text-left text-primary-foreground">
+      <button type="button" onClick={() => navigate('/activites/roue')} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-primary px-4 py-3 text-left text-primary-foreground">
         <span className="grid size-10 place-items-center rounded-xl bg-primary-foreground/20">
           <Dices className="size-[22px]" />
         </span>
@@ -293,7 +293,7 @@ export function Activites() {
         <BorderBeam size={80} duration={6} colorFrom="#ffffff" colorTo="#F5C518" borderWidth={2} />
       </button>
 
-      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+      <div className="no-scrollbar -mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5">
         <RoundButton
           aria-label="Filtres"
           tone={filtersCount > 0 ? 'soft' : 'surface'}
@@ -318,7 +318,7 @@ export function Activites() {
       </div>
 
       {viewMode === 'carte' ? (
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-4">
           <SectionTitle action={<span className="text-[13px] font-semibold text-primary">{list.length} sur la carte</span>}>
             Carte des activités
           </SectionTitle>
@@ -345,7 +345,7 @@ export function Activites() {
             Près de vous
           </SectionTitle>
           {near.length > 0 && (
-            <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5">
+            <div className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5">
               {near.map((a, i) => {
                 const inSortie = sortie.includes(a.id)
                 return (
@@ -402,13 +402,13 @@ export function Activites() {
                       </span>
                     }
                     sub={
-                      <span className="flex flex-wrap items-center gap-x-1.5">
+                      <span className="flex flex-col">
                         <span>{a.category} · {a.address}</span>
-                        <span className="font-semibold text-success">· −{co2Kg(activityCo2SavedKg(a))} CO₂</span>
+                        <span className="font-semibold text-success">−{co2Kg(activityCo2SavedKg(a))} CO₂</span>
                       </span>
                     }
                     trailing={<span className="text-[13px] font-semibold text-muted-foreground">{km(a.distanceKm)}</span>}
-                    className="flex-1 py-2"
+                    className="min-w-0 flex-1 py-2"
                   />
                   <button
                     type="button"
@@ -525,7 +525,7 @@ export function RechercheActivite() {
         <RoundButton aria-label="Retour" onClick={() => navigate(-1)}>
           <ChevronRight className="size-5 rotate-180" />
         </RoundButton>
-        <label className="flex h-12 flex-1 items-center gap-2.5 rounded-xl border-2 border-primary bg-card px-3.5">
+        <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl border-2 border-primary bg-card px-4">
           <Search className="size-5 text-primary" />
           <input
             autoFocus
@@ -562,7 +562,7 @@ export function RechercheActivite() {
                     title={<span className="font-semibold">{a.name}</span>}
                     sub={`${a.category} · ${a.travel} · −${co2Kg(activityCo2SavedKg(a))} CO₂`}
                     trailing={<span className="text-[13px] font-semibold text-muted-foreground">{km(a.distanceKm)}</span>}
-                    className="flex-1 py-2"
+                    className="min-w-0 flex-1 py-2"
                   />
                   <button
                     type="button"
@@ -627,7 +627,7 @@ export function RechercheActivite() {
           <SectionTitle>Catégories</SectionTitle>
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (
-              <button key={c.name} type="button" onClick={() => setQ(c.name)} className="rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: c.bg, color: c.fg }}>
+              <button key={c.name} type="button" onClick={() => setQ(c.name)} className="categorie rounded-full px-3.5 py-1.5 text-[13px] font-semibold" style={categoryColors(c)}>
                 {c.name}
               </button>
             ))}
@@ -698,7 +698,7 @@ export function Roue() {
         title="Mystère"
         sub="Tournez plusieurs fois pour composer votre sortie"
         right={
-          <Button variant="outline" className="h-9 rounded-full" onClick={() => navigate('/activites/roue/modifier')}>
+          <Button variant="outline" className="h-9 rounded-full px-3.5" onClick={() => navigate('/activites/roue/modifier')}>
             <Pencil className="size-4" /> Modifier
           </Button>
         }
@@ -726,7 +726,7 @@ export function Roue() {
         </ShimmerButton>
       )}
 
-      <button type="button" onClick={() => navigate('/activites/sortie')} className="flex items-center gap-3 rounded-2xl bg-secondary px-3.5 py-3 text-left">
+      <button type="button" onClick={() => navigate('/activites/sortie')} className="flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-left">
         <span className="flex flex-1 flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-primary">
             Ma sortie · {sortie.length} étape{sortie.length > 1 ? 's' : ''}
@@ -957,7 +957,7 @@ export function MaSortie() {
         sub={steps.length ? `Aujourd’hui · ${steps.length} étape${steps.length > 1 ? 's' : ''} · environ ${hm(totalMinutes)}` : 'Aucune étape pour l’instant'}
         right={
           steps.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <RoundButton aria-label="Partager ma sortie" onClick={shareOuting}>
                 <Share2 className="size-4" />
               </RoundButton>
@@ -1009,8 +1009,8 @@ export function MaSortie() {
               const leg = legs[i]
               return (
                 <div key={a.id}>
-                  <div className="flex items-center gap-2 py-1.5 pl-[66px] text-[13px] text-muted-foreground">
-                    <span className="h-5 w-[3px] rounded-full bg-border" />
+                  <div className="flex items-center gap-2 py-1.5 pl-[68.5px] text-[13px] text-muted-foreground">
+                    <span className="mr-5 h-5 w-[3px] shrink-0 rounded-full bg-border" />
                     {leg.mode === 'walk' ? (
                       <>
                         <Footprints className="size-4" /> {leg.minutes} min à pied ({km(leg.distanceKm)})
@@ -1094,7 +1094,7 @@ export function MaSortie() {
 
       {steps.length > 0 && (
         <>
-          <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3.5 py-2.5 text-[13px] font-semibold text-success">
+          <div className="flex items-center gap-2 rounded-xl bg-success-soft px-4 py-2.5 text-[13px] font-semibold text-success">
             <Leaf className="size-[18px] shrink-0" />
             <span>
               {steps.length} trajet{steps.length > 1 ? 's' : ''} : environ {co2Kg(totalCo2Saved)} de CO₂ économisé
@@ -1169,12 +1169,12 @@ export function ModifierRoue() {
         <Sparkles className="size-4" /> Remplir selon mes filtres
       </Button>
       <div className="relative">
-        <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5">
+        <label className="flex h-12 items-center gap-2.5 rounded-xl border bg-card px-4">
           <Search className="size-5 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ajouter une activité…" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground" />
         </label>
         {matches.length > 0 && (
-          <div className="absolute inset-x-0 top-14 z-10 rounded-xl border bg-card px-3 shadow-lg">
+          <div className="absolute inset-x-0 top-14 z-10 rounded-xl border bg-card px-4 shadow-lg">
             {matches.map((a) => (
               <Row key={a.id} onClick={() => add(a.id)} leading={<CategoryTile category={a.category} icon={a.icon} size={28} />} title={a.name} trailing={<Plus className="size-5 text-primary" />} />
             ))}
