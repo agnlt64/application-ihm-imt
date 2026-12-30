@@ -52,15 +52,15 @@ function Co2Chart({ evolution }: { evolution: UserStats['evolution'] }) {
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label}>
-        <g stroke="#E3E6EB">
+        <g stroke="var(--border)">
           <path d={`M0 20H${W}M0 70H${W}M0 120H${W}`} />
         </g>
-        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="#2448C9" opacity=".08" />
-        <path d={line} stroke="#2448C9" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="var(--primary)" opacity=".08" />
+        <path d={line} stroke="var(--primary)" strokeWidth="3" fill="none" strokeLinecap="round" />
         {m && (
           <>
-            <path d={`M${x(m.t)} ${y(m.kg)} V${H} M0 ${y(m.kg)} H${x(m.t)}`} stroke="#5B6475" strokeWidth="1.5" strokeDasharray="4 4" />
-            <circle cx={x(m.t)} cy={y(m.kg)} r="6" fill="#fff" stroke="#2448C9" strokeWidth="3" />
+            <path d={`M${x(m.t)} ${y(m.kg)} V${H} M0 ${y(m.kg)} H${x(m.t)}`} stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="4 4" />
+            <circle cx={x(m.t)} cy={y(m.kg)} r="6" fill="var(--card)" stroke="var(--primary)" strokeWidth="3" />
           </>
         )}
       </svg>
@@ -184,11 +184,11 @@ export function Classement() {
               <span
                 className={cn(
                   'grid place-items-center rounded-full border-2 font-semibold',
-                  first ? 'size-[92px] border-primary bg-primary text-[17px] text-white' : 'size-[72px] bg-secondary text-[13px] text-primary',
+                  first ? 'size-[92px] border-primary bg-primary text-[17px] text-primary-foreground' : 'size-[72px] bg-secondary text-[13px] text-primary',
                 )}
               >
                 <span>
-                  <NumberTicker value={p.kg} className={first ? 'text-white' : 'text-primary'} /> kg
+                  <NumberTicker value={p.kg} className={first ? 'text-primary-foreground' : 'text-primary'} /> kg
                 </span>
               </span>
               <span className="text-[13px] font-semibold">
@@ -204,7 +204,7 @@ export function Classement() {
             {i > 0 && p.rank - arr[i - 1].rank > 1 && <p className="px-2 py-1 text-muted-foreground">…</p>}
             <div className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5', p.me && 'bg-secondary')}>
               <span className={cn('w-8 text-center text-[13px] font-semibold', p.me ? 'text-primary' : 'text-muted-foreground')}>{p.rank}</span>
-              <span className={cn('grid size-8 place-items-center rounded-full text-[13px] font-semibold', p.me ? 'bg-primary text-white' : 'bg-muted text-muted-foreground')}>
+              <span className={cn('grid size-8 place-items-center rounded-full text-[13px] font-semibold', p.me ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
                 {(p.me ? pseudo : p.name)[0]}
               </span>
               <span className={cn('flex-1 text-[15px]', p.me && 'font-semibold text-primary')}>{p.me ? `Moi (${pseudo})` : p.name}</span>

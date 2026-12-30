@@ -38,7 +38,7 @@ export function Bienvenue() {
     <main className="no-scrollbar flex flex-1 flex-col gap-5 overflow-y-auto bg-card px-7 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),24px)]">
       <div className="relative -mx-7 -mt-2 grid h-44 place-items-center overflow-hidden">
         <Ripple mainCircleSize={96} numCircles={5} className="[&>div]:border-primary/40 [&>div]:bg-primary/10" />
-        <span className="relative grid size-16 place-items-center rounded-[20px] bg-primary text-white shadow-lg">
+        <span className="relative grid size-16 place-items-center rounded-[20px] bg-primary text-primary-foreground shadow-lg">
           <Route className="size-8" />
         </span>
       </div>
@@ -135,10 +135,10 @@ export function Accueil() {
       >
             <QueryState queries={[position, stops, saved, recent, trips]} />
             {activeTrip && (
-              <button type="button" onClick={() => navigate(`/trajet/${activeTrip.id}`)} className="flex items-center gap-3 rounded-2xl bg-primary px-3.5 py-2.5 text-left text-white">
+              <button type="button" onClick={() => navigate(`/trajet/${activeTrip.id}`)} className="flex items-center gap-3 rounded-2xl bg-primary px-3.5 py-2.5 text-left text-primary-foreground">
                 <Navigation className="size-5 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] text-white/85">Trajet en cours</span>
+                  <span className="block text-[13px] text-primary-foreground/85">Trajet en cours</span>
                   <span className="block truncate text-[15px] font-semibold">Vers {activeTrip.to}</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0" />
@@ -172,7 +172,7 @@ export function Accueil() {
               onClick={() => navigate('/activites')}
               className="flex items-center gap-3 rounded-2xl bg-secondary px-3.5 py-2.5 text-left"
             >
-              <span className="grid size-9 place-items-center rounded-[10px] bg-primary text-white">
+              <span className="grid size-9 place-items-center rounded-[10px] bg-primary text-primary-foreground">
                 <Dices className="size-[18px]" />
               </span>
               <span className="flex-1">
@@ -352,7 +352,7 @@ export function TrajetChoisi() {
                 <li key={i} aria-current={i === current ? 'step' : undefined} className={cn('flex gap-3', current !== null && i < current && 'opacity-50')}>
                   <span className="w-10 shrink-0 text-[13px] font-semibold">{s.time}</span>
                   <span className="flex flex-col items-center">
-                    <span className="size-3 rounded-full border-[3px] bg-card" style={{ borderColor: s.color ?? '#101828' }} />
+                    <span className="size-3 rounded-full border-[3px] bg-card" style={{ borderColor: s.color ?? 'var(--foreground)' }} />
                     {s.color && <span className="w-1 flex-1 rounded-full" style={{ background: s.color }} />}
                   </span>
                   <button
@@ -393,7 +393,7 @@ export function TrajetChoisi() {
                       )}
                     </span>
                     {/* même pastille que les autres actions : signale que l'étape se montre sur la carte */}
-                    <span className="-mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-white group-active:bg-primary group-active:text-white">
+                    <span className="-mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-active:bg-primary group-active:text-primary-foreground">
                       <MapPin className="size-4" aria-hidden />
                     </span>
                   </button>

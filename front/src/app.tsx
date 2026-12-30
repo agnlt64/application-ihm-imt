@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ThemeProvider } from 'next-themes'
 import { CloudOff, LoaderCircle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Button } from '@/components/ui/button'
@@ -44,45 +45,48 @@ function Startup({ error, retry }: { error?: Error; retry: () => void }) {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <PhoneFrame>
-        <DataProvider fallback={(state) => <Startup {...state} />}>
-          <StoreProvider>
-            <Routes>
-              <Route path="/bienvenue" element={<Bienvenue />} />
-              <Route
-                path="/"
-                element={
-                  <RequireOnboarding>
-                    <Accueil />
-                  </RequireOnboarding>
-                }
-              />
-              <Route path="/trajet" element={<TrajetEnCours />} />
-              <Route path="/trajet/:id" element={<TrajetChoisi />} />
-              <Route path="/itineraire" element={<ItineraireSaisie />} />
-              <Route path="/itineraire/resultats" element={<ItineraireResultats />} />
-              <Route path="/horaires" element={<Horaires />} />
-              <Route path="/horaires/arret/:id" element={<Arret />} />
-              <Route path="/infos" element={<Infos />} />
-              <Route path="/infos/:id" element={<InfoDetail />} />
-              <Route path="/signaler" element={<SignalerType />} />
-              <Route path="/signaler/ligne" element={<SignalerLigne />} />
-              <Route path="/activites" element={<Activites />} />
-              <Route path="/activites/recherche" element={<RechercheActivite />} />
-              <Route path="/activites/roue" element={<Roue />} />
-              <Route path="/activites/roue/modifier" element={<ModifierRoue />} />
-              <Route path="/activites/sortie" element={<MaSortie />} />
-              <Route path="/compte" element={<Compte />} />
-              <Route path="/compte/reglages" element={<Reglages />} />
-              <Route path="/compte/classement" element={<Classement />} />
-              <Route path="/compte/historique" element={<Historique />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </StoreProvider>
-        </DataProvider>
-        <Toaster position="top-center" richColors />
-      </PhoneFrame>
-    </BrowserRouter>
+    // la clé est aussi lue par le script d'index.html
+    <ThemeProvider attribute="class" defaultTheme="system" storageKey="bougez-nantes-theme" disableTransitionOnChange>
+      <BrowserRouter>
+        <PhoneFrame>
+          <DataProvider fallback={(state) => <Startup {...state} />}>
+            <StoreProvider>
+              <Routes>
+                <Route path="/bienvenue" element={<Bienvenue />} />
+                <Route
+                  path="/"
+                  element={
+                    <RequireOnboarding>
+                      <Accueil />
+                    </RequireOnboarding>
+                  }
+                />
+                <Route path="/trajet" element={<TrajetEnCours />} />
+                <Route path="/trajet/:id" element={<TrajetChoisi />} />
+                <Route path="/itineraire" element={<ItineraireSaisie />} />
+                <Route path="/itineraire/resultats" element={<ItineraireResultats />} />
+                <Route path="/horaires" element={<Horaires />} />
+                <Route path="/horaires/arret/:id" element={<Arret />} />
+                <Route path="/infos" element={<Infos />} />
+                <Route path="/infos/:id" element={<InfoDetail />} />
+                <Route path="/signaler" element={<SignalerType />} />
+                <Route path="/signaler/ligne" element={<SignalerLigne />} />
+                <Route path="/activites" element={<Activites />} />
+                <Route path="/activites/recherche" element={<RechercheActivite />} />
+                <Route path="/activites/roue" element={<Roue />} />
+                <Route path="/activites/roue/modifier" element={<ModifierRoue />} />
+                <Route path="/activites/sortie" element={<MaSortie />} />
+                <Route path="/compte" element={<Compte />} />
+                <Route path="/compte/reglages" element={<Reglages />} />
+                <Route path="/compte/classement" element={<Classement />} />
+                <Route path="/compte/historique" element={<Historique />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </StoreProvider>
+          </DataProvider>
+          <Toaster position="top-center" richColors />
+        </PhoneFrame>
+      </BrowserRouter>
+    </ThemeProvider>
   )
 }

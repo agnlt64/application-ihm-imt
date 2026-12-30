@@ -43,7 +43,7 @@ import { BlurFade } from '@/components/ui/blur-fade'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { ShimmerButton } from '@/components/ui/shimmer-button'
 import { PulsatingButton } from '@/components/ui/pulsating-button'
-import { Callout, CategoryTag, CategoryTile, ChipButton, LineBadge, ListCard, RoundButton, Row, Screen, SectionTitle, TopBar, bigButton } from '@/components/app/kit'
+import { Callout, CategoryTag, CategoryTile, categoryColors, ChipButton, LineBadge, ListCard, RoundButton, Row, Screen, SectionTitle, TopBar, bigButton } from '@/components/app/kit'
 import { MapView } from '@/components/app/map-view'
 import { Wheel, targetRotation, useShortName } from '@/components/app/wheel'
 import { QueryState } from '@/components/app/query-state'
@@ -278,13 +278,13 @@ export function Activites() {
         Rechercher une activité, un lieu…
       </button>
 
-      <button type="button" onClick={() => navigate('/activites/roue')} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-primary px-3.5 py-3 text-left text-white">
-        <span className="grid size-10 place-items-center rounded-xl bg-white/20">
+      <button type="button" onClick={() => navigate('/activites/roue')} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-primary px-3.5 py-3 text-left text-primary-foreground">
+        <span className="grid size-10 place-items-center rounded-xl bg-primary-foreground/20">
           <Dices className="size-[22px]" />
         </span>
         <span className="flex-1">
           <span className="block text-[15px] font-semibold">Composer une sortie avec la roue</span>
-          <span className="block text-[13px] text-white/85">
+          <span className="block text-[13px] text-primary-foreground/85">
             {spinsLeft} tirage{spinsLeft > 1 ? 's' : ''} restant{spinsLeft > 1 ? 's' : ''} aujourd’hui
             {sortie.length > 0 && ` · ${sortie.length} étape${sortie.length > 1 ? 's' : ''}`}
           </span>
@@ -305,7 +305,7 @@ export function Activites() {
         >
           <Funnel className="size-4" />
           {filtersCount > 0 && (
-            <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-white">
+            <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
               {filtersCount}
             </span>
           )}
@@ -347,13 +347,12 @@ export function Activites() {
           {near.length > 0 && (
             <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5">
               {near.map((a, i) => {
-                const s = categoryStyle(a.category)
                 const inSortie = sortie.includes(a.id)
                 return (
                   <BlurFade key={a.id} delay={i * 0.06} direction="left" className="snap-start">
                     <div className="relative flex w-[215px] flex-col overflow-hidden rounded-2xl border bg-card">
                       <button type="button" onClick={() => setSelectedActivity(a)} className="flex flex-col text-left active:scale-[0.99]">
-                        <span className="grid h-[72px] place-items-center" style={{ background: s.bg }}>
+                        <span className="categorie grid h-[72px] place-items-center" style={categoryColors(categoryStyle(a.category))}>
                           <CategoryTile category={a.category} icon={a.icon} size={56} />
                         </span>
                         <span className="flex flex-col gap-1 px-3 py-2.5">
@@ -375,7 +374,7 @@ export function Activites() {
                         onClick={() => toggleSortie(a)}
                         className={cn(
                           'absolute top-2 right-2 grid size-7 place-items-center rounded-full shadow-sm transition-colors',
-                          inSortie ? 'bg-primary text-white' : 'bg-card/90 text-primary',
+                          inSortie ? 'bg-primary text-primary-foreground' : 'bg-card/90 text-primary',
                         )}
                       >
                         {inSortie ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -417,7 +416,7 @@ export function Activites() {
                     onClick={() => toggleSortie(a)}
                     className={cn(
                       'grid size-8 shrink-0 place-items-center rounded-full border transition-colors',
-                      inSortie ? 'border-primary bg-primary text-white' : 'bg-background text-primary',
+                      inSortie ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-primary',
                     )}
                   >
                     {inSortie ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -579,7 +578,7 @@ export function RechercheActivite() {
                     }}
                     className={cn(
                       'grid size-8 shrink-0 place-items-center rounded-full border',
-                      inSortie ? 'border-primary bg-primary text-white' : 'bg-background text-primary',
+                      inSortie ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-primary',
                     )}
                   >
                     {inSortie ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -1102,8 +1101,8 @@ export function MaSortie() {
             </span>
           </div>
           <PulsatingButton
-            pulseColor="#2448C9"
-            className={cn(bigButton, 'bg-primary text-white')}
+            pulseColor="var(--primary)"
+            className={cn(bigButton, 'bg-primary text-primary-foreground')}
             onClick={() => {
               launchSortie(totalCo2Saved)
               toast.success(`+${co2Kg(totalCo2Saved)} de CO₂ ajoutés à votre compteur !`)

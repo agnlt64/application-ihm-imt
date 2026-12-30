@@ -235,9 +235,9 @@ export function Arret() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {d.times.map((t, j) => (
-                <div key={t} className={cn('flex flex-col items-center rounded-xl py-2.5', j === 0 ? 'bg-primary text-white' : 'bg-muted')}>
+                <div key={t} className={cn('flex flex-col items-center rounded-xl py-2.5', j === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
                   <span className={cn('font-semibold', j === 0 ? 'text-[17px]' : 'text-[15px]')}>{t} min</span>
-                  <span className={cn('text-[11px] font-medium', j === 0 ? 'text-white/85' : 'text-muted-foreground')}>{j === 0 ? 'temps réel' : 'prévu'}</span>
+                  <span className={cn('text-[11px] font-medium', j === 0 ? 'text-primary-foreground/85' : 'text-muted-foreground')}>{j === 0 ? 'temps réel' : 'prévu'}</span>
                 </div>
               ))}
             </div>

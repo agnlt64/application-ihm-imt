@@ -333,10 +333,10 @@ export function ItineraireResultats() {
               onValueChange={(v) => v && setDraft((d) => ({ ...d, kind: v as 'depart' | 'arrivee' }))}
               className="w-full rounded-xl bg-muted p-1"
             >
-              <ToggleGroupItem value="depart" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-white">
+              <ToggleGroupItem value="depart" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
                 Départ
               </ToggleGroupItem>
-              <ToggleGroupItem value="arrivee" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-white">
+              <ToggleGroupItem value="arrivee" className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
                 Arrivée
               </ToggleGroupItem>
             </ToggleGroup>

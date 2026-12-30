@@ -5,6 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { LocateFixed, Minus, Plus, Route } from 'lucide-react'
 import { CategoryTile, LineBadge, WALK_COLOR } from '@/components/app/kit'
+import { useTheme } from 'next-themes'
 import { useData } from '@/api/data-provider'
 import type { Activity, LngLat, Stop, Trip } from '@/api/types'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,7 @@ setWorkerUrl(workerUrl)
 
 /** Fond de carte vectoriel (données OpenStreetMap), sans clé d'API. */
 const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL ?? 'https://tiles.openfreemap.org/styles/positron'
+const DARK_STYLE_URL = import.meta.env.VITE_MAP_STYLE_DARK_URL ?? import.meta.env.VITE_MAP_STYLE_URL ?? 'https://tiles.openfreemap.org/styles/dark'
 const HOME_ZOOM = 15
 const STEP_ZOOM = 16
 /** Décale la position hors de la colonne de boutons, qui cacherait les arrêts proches. */
@@ -51,11 +53,12 @@ const TRIP_LAYERS: LayerSpecification[] = [
 
 const NO_TRIP: GeoJSONSourceSpecification['data'] = { type: 'FeatureCollection', features: [] }
 /** Affiché tant que le fond n'est pas chargé, ou sans réseau : le trajet reste visible par-dessus. */
-const BLANK_STYLE: StyleSpecification = {
+const blankColor = (dark: boolean) => (dark ? '#0C0C0C' : '#EEF1EC')
+const blankStyle = (dark: boolean): StyleSpecification => ({
   version: 8,
   sources: { trajet: { type: 'geojson', data: NO_TRIP } },
-  layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#EEF1EC' } }, ...TRIP_LAYERS],
-}
+  layers: [{ id: 'fond', type: 'background', paint: { 'background-color': blankColor(dark) } }, ...TRIP_LAYERS],
+})
 
 declare global {
   interface Window {
@@ -86,6 +89,7 @@ export type MapCanvasProps = {
 
 export default function MapCanvas({ label, position, stops = [], onStopClick, activities = [], onActivityClick, trip, focus, bottomInset, actions }: MapCanvasProps) {
   const { lineByCode } = useData()
+  const dark = useTheme().resolvedTheme === 'dark'
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [showLabels, setShowLabels] = useState(true)
@@ -95,7 +99,7 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
   useEffect(() => {
     const m = new MapLibreMap({
       container: container.current!,
-      style: BLANK_STYLE,
+      style: blankStyle(dark),
       center: position ?? trip?.legs[0]?.geometry[0],
       zoom: HOME_ZOOM,
       minZoom: 8,
@@ -116,15 +120,25 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
     m.once('style.load', () => setMap(m))
     if (window.Cypress) window.carte = m
 
+    return () => {
+      setMap(null)
+      m.remove()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // fond de carte du thème affiché, rechargé quand il change
+  useEffect(() => {
+    if (!map) return
+    if (map.getLayer('fond')) map.setPaintProperty('fond', 'background-color', blankColor(dark))
     const abort = new AbortController()
-    fetch(STYLE_URL, { signal: abort.signal })
+    fetch(dark ? DARK_STYLE_URL : STYLE_URL, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<StyleSpecification>) : Promise.reject(new Error(`Fond de carte : ${res.status}`))))
       .then((style) =>
-        m.setStyle(style, {
+        map.setStyle(style, {
           // le trajet reste dessiné au-dessus du nouveau fond
           transformStyle: (previous, next) => ({
             ...next,
-            sources: { ...next.sources, trajet: previous?.sources.trajet ?? BLANK_STYLE.sources.trajet },
+            sources: { ...next.sources, trajet: previous?.sources.trajet ?? blankStyle(dark).sources.trajet },
             layers: [...next.layers, ...TRIP_LAYERS],
           }),
         }),
@@ -132,12 +146,8 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
       .catch(() => {
         // hors ligne : le fond uni reste en place
       })
-    return () => {
-      abort.abort()
-      setMap(null)
-      m.remove()
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return () => abort.abort()
+  }, [map, dark])
 
   const frame = useCallback(
     (animate = true) => {
@@ -222,11 +232,11 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
                   onClick={() => onActivityClick?.(a)}
                   className="group relative flex cursor-pointer flex-col items-center"
                 >
-                  <span className="rounded-xl border-2 border-white shadow-md transition-transform group-hover:scale-110">
+                  <span className="rounded-xl border-2 border-card shadow-md transition-transform group-hover:scale-110">
                     <CategoryTile category={a.category} icon={a.icon} size={30} />
                   </span>
                   {showLabels && (
-                    <span className="mt-1 rounded-md bg-white/95 px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap text-foreground shadow-sm">
+                    <span className="mt-1 rounded-md bg-card/95 px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap text-foreground shadow-sm">
                       {a.shortName}
                     </span>
                   )}
@@ -237,9 +247,9 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
           {stops.map((s) => (
             <MapMarker key={s.id} map={map} position={s.position}>
               <button type="button" aria-label={`Voir les horaires de l’arrêt ${s.name}`} onClick={() => onStopClick?.(s)} className="group relative grid size-8 cursor-pointer place-items-center">
-                <span className="size-4 rounded-full border-4 border-primary bg-white shadow-md transition-transform group-hover:scale-125" />
+                <span className="size-4 rounded-full border-4 border-primary bg-card shadow-md transition-transform group-hover:scale-125" />
                 {showLabels && (
-                  <span className="absolute top-7 rounded-md bg-white/90 px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap text-foreground shadow-sm">{s.name}</span>
+                  <span className="absolute top-7 rounded-md bg-card/90 px-1.5 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap text-foreground shadow-sm">{s.name}</span>
                 )}
               </button>
             </MapMarker>
@@ -247,7 +257,7 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
           {trip?.legs.map((leg, i) =>
             leg.line ? (
               <MapMarker key={`${trip.id}-${i}`} map={map} position={leg.geometry[Math.floor(leg.geometry.length / 2)]}>
-                <span data-mode={leg.mode} className="pointer-events-none block rounded-lg bg-white p-0.5 shadow-md">
+                <span data-mode={leg.mode} className="pointer-events-none block rounded-lg bg-card p-0.5 shadow-md">
                   <LineBadge code={leg.line} />
                 </span>
               </MapMarker>
@@ -255,7 +265,7 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
           )}
           {steps.slice(1, -1).map((s) => (
             <MapMarker key={`${trip!.id}-${s.time}`} map={map} position={s.position}>
-              <span role="img" aria-label={`Étape : ${s.place}`} className="block size-3.5 rounded-full border-[3px] border-foreground bg-white" />
+              <span role="img" aria-label={`Étape : ${s.place}`} className="block size-3.5 rounded-full border-[3px] border-foreground bg-card" />
             </MapMarker>
           ))}
           {steps.length > 0 && (
@@ -268,14 +278,14 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
           )}
           {steps.length > 0 && (
             <MapMarker map={map} position={steps[0].position}>
-              <span role="img" aria-label={`Départ : ${steps[0].place}`} className="block size-5 rounded-full border-4 border-white bg-foreground shadow-md" />
+              <span role="img" aria-label={`Départ : ${steps[0].place}`} className="block size-5 rounded-full border-4 border-card bg-foreground shadow-md" />
             </MapMarker>
           )}
           {position && (
             <MapMarker map={map} position={position}>
               <span role="img" aria-label="Votre position" className="pointer-events-none relative grid size-5 place-items-center">
                 <span className="absolute size-10 animate-ping rounded-full bg-primary/25 [animation-duration:2.4s] motion-reduce:animate-none" />
-                <span className="relative size-5 rounded-full border-[3px] border-white bg-primary shadow-md" />
+                <span className="relative size-5 rounded-full border-[3px] border-card bg-primary shadow-md" />
               </span>
             </MapMarker>
           )}
@@ -283,7 +293,7 @@ export default function MapCanvas({ label, position, stops = [], onStopClick, ac
       )}
 
       <div className="pointer-events-none absolute inset-x-0 flex items-end justify-between px-3 transition-[bottom] duration-300" style={{ bottom: bottomInset + 10 }}>
-        <p className="pointer-events-auto rounded bg-white/80 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+        <p className="pointer-events-auto rounded bg-card/80 px-1.5 py-0.5 text-[10px] text-muted-foreground">
           <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ·{' '}
           <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> ·{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>

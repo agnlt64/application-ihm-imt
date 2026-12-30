@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { MapPin, Pencil, Plus, RotateCcw } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { MapPin, Monitor, Moon, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,11 +14,18 @@ import { useData } from '@/api/data-provider'
 import type { SavedPlace } from '@/api/types'
 import { useStore } from '@/store'
 
-/* G4 · Réglages : pseudo, adresses, notifications et réinitialisation */
+const THEMES = [
+  { id: 'light', label: 'Clair', icon: Sun },
+  { id: 'dark', label: 'Sombre', icon: Moon },
+  { id: 'system', label: 'Système', icon: Monitor },
+]
+
+/* G4 · Réglages : pseudo, thème, adresses, notifications et réinitialisation */
 export function Reglages() {
   const navigate = useNavigate()
   const { pseudo, setPseudo, tripAlerts, setTripAlerts, reset } = useStore()
   const { leadMinutes } = useData().config.tripAlerts
+  const { theme, setTheme } = useTheme()
   const { query, places } = useSavedPlaces()
   const [name, setName] = useState(pseudo)
   const [edited, setEdited] = useState<SavedPlace | 'nouvelle' | null>(null)
@@ -48,6 +56,15 @@ export function Reglages() {
         </div>
       </form>
 
+      <SectionTitle>Thème</SectionTitle>
+      <ToggleGroup type="single" value={theme} onValueChange={(v) => v && setTheme(v)} className="w-full rounded-xl bg-muted p-1" aria-label="Thème">
+        {THEMES.map(({ id, label, icon: Icon }) => (
+          <ToggleGroupItem key={id} value={id} className="h-11 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+            <Icon className="size-4" /> {label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+
       <SectionTitle>Mes adresses</SectionTitle>
       <QueryState queries={[query]} />
       <ListCard>
@@ -75,7 +92,7 @@ export function Reglages() {
           aria-label="Délai avant l’arrêt"
         >
           {leadMinutes.map((m) => (
-            <ToggleGroupItem key={m} value={String(m)} className="h-11 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-white">
+            <ToggleGroupItem key={m} value={String(m)} className="h-11 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
               {m} min avant
             </ToggleGroupItem>
           ))}

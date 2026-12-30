@@ -128,7 +128,7 @@ export function TripAlertsDrawer({ open, onOpenChange, tripId, stops }: { open: 
               aria-label="Délai avant l’arrêt"
             >
               {leadOptions.map((m) => (
-                <ToggleGroupItem key={m} value={String(m)} className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-white">
+                <ToggleGroupItem key={m} value={String(m)} className="h-9 flex-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
                   {m} min avant
                 </ToggleGroupItem>
               ))}

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router'
 import {
   Bike,
@@ -260,13 +260,16 @@ export const ACTIVITY_ICON: Record<ActivityIcon, LucideIcon> = {
   film: Film,
 }
 
+/** Couleurs de la catégorie, adaptées au thème par la classe `categorie` (cf. index.css). */
+export const categoryColors = ({ fg, bg }: { fg: string; bg: string }) => ({ '--categorie-fg': fg, '--categorie-bg': bg }) as CSSProperties
+
 export function CategoryTile({ category, icon, size = 36, round }: { category: Category; icon: ActivityIcon; size?: number; round?: boolean }) {
   const Icon = ACTIVITY_ICON[icon] ?? CircleDot
   const s = useData().categoryStyle(category)
   return (
     <span
-      className={cn('grid shrink-0 place-items-center', round ? 'rounded-full' : 'rounded-[10px]')}
-      style={{ width: size, height: size, background: s.bg, color: s.fg }}
+      className={cn('categorie grid shrink-0 place-items-center', round ? 'rounded-full' : 'rounded-[10px]')}
+      style={{ width: size, height: size, ...categoryColors(s) }}
     >
       <Icon style={{ width: size / 2, height: size / 2 }} />
     </span>
@@ -276,7 +279,7 @@ export function CategoryTile({ category, icon, size = 36, round }: { category: C
 export function CategoryTag({ category }: { category: Category }) {
   const s = useData().categoryStyle(category)
   return (
-    <span className="rounded-md px-1.5 py-0.5 text-[11px] font-medium" style={{ background: s.bg, color: s.fg }}>
+    <span className="categorie rounded-md px-1.5 py-0.5 text-[11px] font-medium" style={categoryColors(s)}>
       {category}
     </span>
   )
