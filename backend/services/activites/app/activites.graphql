@@ -1,0 +1,127 @@
+enum DrawStatus {
+  PROPOSEE
+  AJOUTEE
+  RELANCEE
+}
+
+type CategoryStyle {
+  name: String!
+  fg: String!
+  bg: String!
+}
+
+type Activity {
+  id: ID!
+  name: String!
+  shortName: String!
+  category: String!
+  address: String!
+  distanceKm: Float!
+  travel: String!
+  icon: String!
+  tags: [String!]!
+  description: String!
+  "[longitude, latitude]"
+  position: [Float!]!
+  indoor: Boolean!
+  free: Boolean!
+  priceLabel: String!
+  openingHours: String!
+  durationMinutes: Int!
+  co2SavedKg: Float!
+}
+
+type TripAlertsConfig {
+  leadMinutes: [Int!]!
+}
+
+type WheelLimitsConfig {
+  min: Int!
+  max: Int!
+}
+
+type ActivityDistanceConfig {
+  min: Float!
+  max: Float!
+  step: Float!
+}
+
+type FirstLegConfig {
+  line: String!
+  minutes: Int!
+}
+
+type CategoryDuration {
+  category: String!
+  minutes: Int!
+}
+
+type OutingConfig {
+  departure: String!
+  start: String!
+  firstLeg: FirstLegConfig!
+  walkBetweenMinutes: Int!
+  gapMinutes: Int!
+  returnMinutes: Int!
+  defaultDurationMinutes: Int!
+  durationByCategory: [CategoryDuration!]!
+  co2PerTripKg: Float!
+}
+
+type AppConfig {
+  dailySpins: Int!
+  tripAlerts: TripAlertsConfig!
+  wheel: WheelLimitsConfig!
+  activityDistance: ActivityDistanceConfig!
+  outing: OutingConfig!
+}
+
+type Draw {
+  id: ID!
+  activityId: ID!
+  status: DrawStatus!
+  at: String!
+}
+
+type Duration {
+  activityId: ID!
+  minutes: Int!
+}
+
+input DurationInput {
+  activityId: ID!
+  minutes: Int!
+}
+
+type WheelState {
+  wheel: [ID!]!
+  spinsLeft: Int!
+  draws: [Draw!]!
+  outing: [ID!]!
+  outingDeparture: String!
+  outingDurations: [Duration!]!
+  activityFilters: [String!]!
+  maxDistanceKm: Float!
+  searches: [String!]!
+}
+
+type Query {
+  "Filtres combinés : catégorie ET distance ET au moins un des tags."
+  activities(category: String, maxDistanceKm: Float, tags: [String!]): [Activity!]!
+  categories: [CategoryStyle!]!
+  activityFilters: [String!]!
+  config: AppConfig!
+  "Roue de l'utilisateur connecté (jeton obligatoire)."
+  wheelState: WheelState!
+}
+
+type Mutation {
+  setWheel(activityIds: [ID!]!): WheelState!
+  spin(eligibleIds: [ID!]): Draw!
+  resolveDraw(drawId: ID!, status: DrawStatus!): WheelState!
+  setOuting(activityIds: [ID!]!): WheelState!
+  setOutingSettings(departure: String, durations: [DurationInput!]): WheelState!
+  setActivityPreferences(filters: [String!]!, maxDistanceKm: Float!): WheelState!
+  setSearches(searches: [String!]!): WheelState!
+  resetWheel: WheelState!
+}

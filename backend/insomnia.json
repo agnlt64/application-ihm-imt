@@ -1,0 +1,377 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2027-01-02T19:00:00.000Z",
+  "__export_source": "bougez-nantes.activites",
+  "resources": [
+    {
+      "_id": "wrk_bougez_nantes",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Bougez Nantes - Backend",
+      "description": "Collection Insomnia pour tester les microservices Bougez Nantes",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_bougez_nantes",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "jwt_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwcm9maWwiLCJzdWIiOiJkZXYtdXNlci0xIiwiZXhwIjoxODAxNTA4NDA3fQ.DK8VpsHgwogv8io6fyMSK8oiUaM7wDSP1KoNH5eAoIk"
+      }
+    },
+    {
+      "_id": "fld_activites",
+      "_type": "request_group",
+      "parentId": "wrk_bougez_nantes",
+      "name": "activites (GraphQL)"
+    },
+    {
+      "_id": "req_act_health",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "01 - Health (GET)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/health/activites",
+      "headers": [],
+      "body": {},
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_activities_all",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "02 - Query activities (toutes)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query AllActivities {\\n  activities {\\n    id\\n    name\\n    shortName\\n    category\\n    address\\n    distanceKm\\n    travel\\n    icon\\n    tags\\n    description\\n    position\\n    indoor\\n    free\\n    priceLabel\\n    openingHours\\n    durationMinutes\\n    co2SavedKg\\n  }\\n}\"}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_activities_filtered",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "03 - Query activities (filtres combinés)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query FilteredActivities($category: String, $maxDistanceKm: Float, $tags: [String!]) {\\n  activities(category: $category, maxDistanceKm: $maxDistanceKm, tags: $tags) {\\n    id\\n    name\\n    category\\n    distanceKm\\n    tags\\n    travel\\n  }\\n}\",\"variables\":{\"category\":\"Loisirs\",\"maxDistanceKm\":4.0,\"tags\":[\"groupe\"]}}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_categories",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "04 - Query categories",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query Categories {\\n  categories {\\n    name\\n    fg\\n    bg\\n  }\\n}\"}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_filters",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "05 - Query activityFilters",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query ActivityFilters {\\n  activityFilters\\n}\"}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_config",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "06 - Query config",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query Config {\\n  config {\\n    dailySpins\\n    tripAlerts { leadMinutes }\\n    wheel { min max }\\n    activityDistance { min max step }\\n    outing {\\n      departure\\n      start\\n      firstLeg { line minutes }\\n      walkBetweenMinutes\\n      gapMinutes\\n      returnMinutes\\n      defaultDurationMinutes\\n      durationByCategory { category minutes }\\n      co2PerTripKg\\n    }\\n  }\\n}\"}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_wheel_state",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "07 - Query wheelState (avec JWT)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query WheelState {\\n  wheelState {\\n    wheel\\n    spinsLeft\\n    draws { id activityId status at }\\n    outing\\n    outingDeparture\\n    outingDurations { activityId minutes }\\n    activityFilters\\n    maxDistanceKm\\n    searches\\n  }\\n}\"}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_wheel_no_auth",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "08 - Erreur wheelState sans JWT (UNAUTHENTICATED)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query WheelStateNoAuth {\\n  wheelState { spinsLeft }\\n}\"}"
+      },
+      "authentication": {}
+    },
+    {
+      "_id": "req_act_bad_jwt",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "09 - Erreur JWT invalide (HTTP 401)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query BadJwt {\\n  categories { name }\\n}\"}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "jeton-invalide"
+      }
+    },
+    {
+      "_id": "req_act_mut_set_wheel",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "10 - Mutation setWheel",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation SetWheel($ids: [ID!]!) {\\n  setWheel(activityIds: $ids) {\\n    wheel\\n    spinsLeft\\n  }\\n}\",\"variables\":{\"ids\":[\"bowling\",\"musee\",\"escape\",\"lu\",\"cinema\"]}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_spin",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "11 - Mutation spin",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation Spin($eligibleIds: [ID!]) {\\n  spin(eligibleIds: $eligibleIds) {\\n    id\\n    activityId\\n    status\\n    at\\n  }\\n}\",\"variables\":{\"eligibleIds\":null}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_resolve_draw",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "12 - Mutation resolveDraw",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation ResolveDraw($drawId: ID!, $status: DrawStatus!) {\\n  resolveDraw(drawId: $drawId, status: $status) {\\n    outing\\n    spinsLeft\\n    draws { id activityId status at }\\n  }\\n}\",\"variables\":{\"drawId\":\"REMPLACER_PAR_ID_DU_SPIN\",\"status\":\"AJOUTEE\"}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_set_outing",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "13 - Mutation setOuting",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation SetOuting($ids: [ID!]!) {\\n  setOuting(activityIds: $ids) {\\n    outing\\n  }\\n}\",\"variables\":{\"ids\":[\"bowling\",\"musee\"]}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_set_outing_settings",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "14 - Mutation setOutingSettings",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation SetOutingSettings($departure: String, $durations: [DurationInput!]) {\\n  setOutingSettings(departure: $departure, durations: $durations) {\\n    outingDeparture\\n    outingDurations { activityId minutes }\\n  }\\n}\",\"variables\":{\"departure\":\"15:00\",\"durations\":[{\"activityId\":\"bowling\",\"minutes\":120}]}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_set_prefs",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "15 - Mutation setActivityPreferences",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation SetActivityPreferences($filters: [String!]!, $maxDistanceKm: Float!) {\\n  setActivityPreferences(filters: $filters, maxDistanceKm: $maxDistanceKm) {\\n    activityFilters\\n    maxDistanceKm\\n  }\\n}\",\"variables\":{\"filters\":[\"Gratuit\",\"En intérieur\"],\"maxDistanceKm\":8.0}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_set_searches",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "16 - Mutation setSearches",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation SetSearches($searches: [String!]!) {\\n  setSearches(searches: $searches) {\\n    searches\\n  }\\n}\",\"variables\":{\"searches\":[\"Bowling\",\"Musée d’arts\",\"Escape game\"]}}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    },
+    {
+      "_id": "req_act_mut_reset_wheel",
+      "_type": "request",
+      "parentId": "fld_activites",
+      "name": "17 - Mutation resetWheel",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/activites/graphql",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"mutation ResetWheel {\\n  resetWheel {\\n    wheel\\n    spinsLeft\\n    draws { id }\\n    outing\\n    outingDeparture\\n    outingDurations { activityId minutes }\\n    activityFilters\\n    maxDistanceKm\\n    searches\\n  }\\n}\"}"
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.jwt_token }}"
+      }
+    }
+  ]
+}

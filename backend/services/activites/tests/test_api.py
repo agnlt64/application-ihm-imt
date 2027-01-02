@@ -1,7 +1,7 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from app import db, repository
+from app import db
 from app.config import current_spin_day
 
 WHEEL_FULL = """
@@ -159,7 +159,7 @@ def test_erreur_interne_masquee(query, monkeypatch):
     def boom(*_args, **_kwargs):
         raise RuntimeError("detail technique confidentiel MongoDB")
 
-    monkeypatch.setattr(repository, "find_categories", boom)
+    monkeypatch.setattr(db, "get_db", boom)
     res = query("{ categories { name } }")
     assert res.status_code == 200
     err = res.json()["errors"][0]

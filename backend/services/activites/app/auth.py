@@ -1,11 +1,11 @@
 """Vérification du JWT émis par le service profil (règles : services/README.md)."""
 
 import os
+from functools import wraps
 from typing import Annotated
 
 import jwt
 from fastapi import Header
-from strawberry.fastapi import BaseContext
 
 from app.errors import ApiError, gql_error
 
@@ -14,9 +14,8 @@ if len(JWT_SECRET.encode()) < 32:
     raise RuntimeError("JWT_SECRET doit contenir au moins 32 caractères")
 
 
-class Context(BaseContext):
+class Context:
     def __init__(self, user_id: str | None, token: str | None = None):
-        super().__init__()
         self.user_id = user_id
         self._token = token
 
@@ -32,6 +31,20 @@ class Context(BaseContext):
         if self._token is None:
             raise gql_error("UNAUTHENTICATED", "Jeton absent.")
         return self._token
+
+
+def token_required():
+    """Décorateur pour les résolveurs Ariadne nécessitant un utilisateur authentifié."""
+
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(obj, info, *args, **kwargs):
+            info.context.require_user()
+            return fn(obj, info, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
 
 
 def get_context(authorization: Annotated[str | None, Header()] = None) -> Context:

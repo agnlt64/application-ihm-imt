@@ -1,14 +1,14 @@
 """Format d'erreur commun REST + GraphQL (SPEC §7)."""
 
 import logging
-from typing import Any
 
+from ariadne import format_error
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from graphql import GraphQLError
+from graphql.error.graphql_error import GraphQLFormattedError
 from starlette.exceptions import HTTPException
-import strawberry
 
 log = logging.getLogger(__name__)
 
@@ -26,20 +26,16 @@ def gql_error(code: str, message: str) -> GraphQLError:
     return GraphQLError(message, extensions={"code": code})
 
 
-class SafeSchema(strawberry.Schema):
-    """Masque toute exception inattendue en INTERNAL_ERROR sans fuite technique."""
-
-    def process_errors(
-        self,
-        errors: list[GraphQLError],
-        execution_context: Any = None,
-    ) -> None:
-        for err in errors:
-            orig = err.original_error
-            if orig is not None and not isinstance(orig, GraphQLError):
-                log.error("Erreur GraphQL inattendue", exc_info=orig)
-                err.message = "Erreur interne."
-                err.extensions = {"code": "INTERNAL_ERROR"}
+def format_graphql_error(error: GraphQLError, debug: bool = False) -> GraphQLFormattedError:
+    """Formateur d'erreurs Ariadne : masque toute exception imprévue en INTERNAL_ERROR."""
+    orig = error.original_error
+    if orig is not None and not isinstance(orig, GraphQLError):
+        log.error("Erreur GraphQL inattendue", exc_info=orig)
+        formatted = format_error(error, debug=False)
+        formatted["message"] = "Erreur interne."
+        formatted["extensions"] = {"code": "INTERNAL_ERROR"}
+        return formatted
+    return format_error(error, debug=debug)
 
 
 def _response(status: int, code: str, message: str) -> JSONResponse:
